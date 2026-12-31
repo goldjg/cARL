@@ -37,7 +37,9 @@ records, not reader-facing guides; retain them rather than rewriting history.
 
 README, ARCHITECTURE, CLI, COMPATIBILITY, DISTRIBUTION, GLOSSARY,
 RELEASE_NOTES_v1.0.0-rc.1, RELEASE_READINESS, ROADMAP, VISION and the enterprise
-profile guide under .github/carl; this new task plan. Scope is explicitly
+profile guide under .github/carl; this new task plan. Graham also approved a
+standalone beginner guide (GETTING_STARTED.md) and first-use safeguards in
+README/DISTRIBUTION. Scope is explicitly
 limited to editorial clarification and verified documentation corrections.
 
 ## Implementation phases
@@ -52,7 +54,7 @@ limited to editorial clarification and verified documentation corrections.
 
 ## Contract assertions
 
-- D1: Only the eleven named reader-facing Markdown files and this scoped plan
+- D1: Only the twelve named reader-facing Markdown files and this scoped plan
   may differ. All implementation, runtime, governance and embedded assets stay
   byte-identical.
 - D2: Local Markdown links and anchors gain no new broken targets. Existing
@@ -75,6 +77,19 @@ official v1.1.0 Linux amd64 archive and checksums, verify exact archive, run
 version, init, doctor, status, effective and harness status in a disposable
 repository. Source code is unchanged; no native agent adherence tests or
 privileged installation required.
+
+## Beginner follow-up validation
+
+Graham approved adding the standalone walkthrough and first-use safeguards
+on the existing PR. Scope includes GETTING_STARTED.md and the README and
+DISTRIBUTION quick-start and cleanup blocks. Source and governance remain
+unchanged. Verified the official v1.1.0 Linux amd64 archive checksum and
+ran the guarded temporary repository steps, install, doctor, status, harness
+status and effective selection. Editing only disposable memory kept status
+Healthy and 24 effective packs. Native agent behaviour and PowerShell are
+not executed tests; the walkthrough asks the reader to observe and compare.
+Separate Homebrew cleanup commands from installation; no privileged
+installation run.
 
 ## Stop conditions
 

@@ -26,28 +26,23 @@ replace code review. Keep your existing access controls and approval gates.
 Install the CLI from [GitHub Releases](https://github.com/goldjg/cARL/releases/latest),
 [Homebrew](#homebrew-macos--linux), or [WinGet](#winget-windows).
 
-Try it in a disposable Git repository first:
+**New to cARL? Start with [cARL for absolute beginners](GETTING_STARTED.md).**
+The walkthrough compares the same task in two fresh agent sessions, then shows
+how to check the result. It requires no application code or real repository.
+
+If you just want to check the installation, run this in a Linux or macOS
+terminal. It creates a fresh temporary repository and stops on failure:
 
 ```sh
-mkdir carl-demo
-cd carl-demo
-git init
-carl init
-carl doctor
-carl status
-carl pack effective
+demo=$(mktemp -d "${TMPDIR:-/tmp}/carl-demo.XXXXXX") &&
+  cd "$demo" && git init && carl init && carl doctor && carl status && pwd
 ```
 
-A healthy fresh installation reports its runtime status and the effective
-instruction packs. Inspect the files with `git status --short` and read
-`.github/carl/memory.md` and `.github/carl/current-pr-contract.template.md`.
-Try asking a supported coding agent to propose a plan for adding a one-line
-README to this disposable repository. Tell it not to edit yet. Look for a
-plan that identifies files, constraints and a validation step. If an agent
-skips the plan or claims governance is loaded without evidence, stop and
-check its adapter with `carl harness status`. That is a behavioural experiment,
-not a sandbox or compliance test. Delete the disposable directory yourself
-when finished, or keep it to explore the CLI.
+Look for `Status: Healthy`. In a fresh supported coding-agent session, open
+the printed disposable folder and check which cARL files the agent reads.
+The [beginner guide](GETTING_STARTED.md) includes the Windows PowerShell steps,
+a memory experiment and cleanup guidance. Healthy installation means file
+checks passed; it does not prove model adherence.
 
 If a real repository already contains cARL files but no
 `.github/carl/runtime.json`, use `carl init --adopt` to preserve them.
@@ -303,7 +298,13 @@ runtime, and App Store Connect notarisation; see
 brew tap goldjg/carl
 brew trust goldjg/carl
 brew install --cask carl
+```
 
+Verify installation with `carl version`. Only if you later want to remove cARL
+and no longer need the tap, run these separate cleanup commands. They uninstall
+the binary and remove the tap trust and registration:
+
+```sh
 brew uninstall --cask carl
 brew untrust goldjg/carl
 brew untap goldjg/carl

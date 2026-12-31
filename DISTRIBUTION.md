@@ -204,7 +204,13 @@ archiving.
 brew tap goldjg/carl
 brew trust goldjg/carl
 brew install --cask carl
+```
 
+Verify installation with `carl version`. Only if you later want to remove cARL
+and no longer need the tap, run these separate cleanup commands. They uninstall
+the binary and remove the tap trust and registration:
+
+```sh
 brew uninstall --cask carl
 brew untrust goldjg/carl
 brew untap goldjg/carl
