@@ -1,19 +1,17 @@
-<!-- version: 1.8.0 -->
+<!-- version: 1.8.1 -->
 # cARL — Glossary
 
-This glossary defines the terms used in cARL documentation, instruction packs, and governance artefacts.
+Terms used in the CLI, instruction packs and governance artefacts.
 
 ---
 
 ## A
 
 ### Agent
-An AI model operating with tool access and autonomous execution capability
-within a software development context. cARL production support currently
-covers GitHub Copilot, Claude Code, and Codex.
+An AI system that can use tools to work on software. cARL has production-validated adapters for GitHub Copilot, Claude Code, Codex and Antigravity.
 
 ### Agent session
-A single continuous interaction between a user and an agent, from invocation to task completion. Agent sessions are stateless by default — cARL provides the persistent context.
+An interaction between a user and agent, from invocation to task completion. The agent may lose session context; cARL keeps durable project context in the repository.
 
 ### Artefact
 A file in `.github/carl/` that carries durable governance state across sessions. Artefacts include the memory cache, PR contract, invariants, trust boundaries, tool policy, and plan files.
@@ -22,7 +20,7 @@ A file in `.github/carl/` that carries durable governance state across sessions.
 An operating mode in which the agent implements changes after receiving explicit user approval of a plan. See also: Plan-only mode, Automatic mode.
 
 ### Automatic mode
-An operating mode in which the agent implements changes end-to-end without seeking confirmation between steps. Activated only when the user explicitly requests it.
+A mode the user explicitly requests for end-to-end implementation within the approved contract. Required approvals, invariants and stop conditions still apply.
 
 ---
 
@@ -104,8 +102,7 @@ The local filesystem observation that an adapter's detection file is present.
 The validation evidence attached to an implemented adapter: **production**
 means proven end-to-end, **experimental** means partially validated, and
 **theoretical** means implemented without native-harness end-to-end validation.
-Copilot, Claude Code, and Codex are production; Cursor and Antigravity are
-theoretical pending testing.
+Copilot, Claude Code, Codex and Antigravity are production-validated; Cursor awaits native-harness validation.
 
 ---
 
@@ -135,7 +132,7 @@ Switching to an alternative AI model when the preferred model is unavailable or 
 ## O
 
 ### Operating model
-The root governance document at `.github/copilot-instructions.md`. Defines the agent's default behaviour, operating modes, core principles, security baseline, and cognition governance overview.
+The shared adapter loader at `.github/copilot-instructions.md` directs agents to canonical cARL artefacts and defines the consumption lifecycle and modes. It is not a separate governance authority.
 
 ### Open question
 A high-impact unresolved question persisted in the memory cache so future tasks do not rediscover the same ambiguity.
@@ -187,10 +184,10 @@ The default operating mode. The agent outputs a plan without making code changes
 A scoped implementation contract for a pull request. Defines goal, approved scope, forbidden scope, architectural constraints, security constraints, stop conditions, and escalation triggers. Stored at `.github/carl/current-pr-contract.md`.
 
 ### Prompt-as-code
-The practice of storing task instructions as committed plan files in `.github/carl/plans/` rather than writing them in the agent UI. Makes task contracts version-controlled, diffable, auditable, and immune to prompt truncation.
+The practice of storing task instructions as committed plan files in `.github/carl/plans/` rather than writing them in the agent UI. Git preserves the full task contract for review and reuse. This avoids UI prompt truncation but does not guarantee a model reads the entire file.
 
 ### Prompt ping-pong
-A failure pattern in which repeated corrective prompts fail to fix a misunderstood contract. cARLv2 requires resetting the session or switching models after one corrective prompt rather than continuing to patch a failing mental frame.
+A failure pattern in which repeated corrective prompts fail to fix a misunderstood contract. One corrective prompt is acceptable; two requires a reset, and three means abandoning the session/model and restarting with a clearer plan.
 
 ---
 
@@ -213,7 +210,7 @@ The layer of committed files that an agent reads to understand its operating con
 A Tier 1 tool action that modifies a specific, bounded target inside approved PR scope. Requires intent declaration and scope confirmation before execution.
 
 ### Semantic rediscovery
-The cost of an agent re-deriving the same architectural facts, constraints, and conventions in every session because they were not persisted. The memory cache eliminates semantic rediscovery.
+The cost of an agent re-deriving the same architectural facts, constraints, and conventions in every session because they were not persisted. The memory cache reduces repeated rediscovery when agents load and validate it.
 
 ### Session
 See: Agent session.
@@ -248,7 +245,7 @@ A classification of an information source that defines how much validation is re
 The fourth cARLv2 phase. The agent compares the implementation and tests against the approved contract, not just against test passage. Rejects tests that encode drift rather than contract compliance.
 
 ### Version-controlled governance
-The principle that engineering conventions, security rules, and planning contracts should be committed to source control — diffable, reviewable, and auditable — rather than stored in prompts, wikis, or tribal knowledge.
+Commit engineering conventions, security rules and task contracts so their changes can be reviewed and audited in Git rather than relying on transient prompts or recollection.
 
 ---
 

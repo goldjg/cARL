@@ -1,10 +1,7 @@
-<!-- version: 1.1.0 -->
+<!-- version: 1.1.1 -->
 # cARL Distribution Guide
 
-This document describes how the cARL CLI is packaged and distributed, and how
-to obtain it via various channels. It also covers enterprise mirroring and the
-manual steps required to publish to package registries that are not yet
-fully automated.
+Install the CLI from a verified release archive, Linux package, Homebrew or WinGet. For maintainers, this guide also covers the release workflow, compiler baseline and internal mirrors.
 
 ---
 
@@ -32,7 +29,7 @@ The workflow attaches the following artefacts to the GitHub Release:
 | `carl_<version>_linux_arm64.apk` | Alpine Linux ARM64 |
 | `checksums.txt` | SHA-256 checksums for all artefacts |
 
-Archives contain a single binary named `carl` (or `carl.exe` on Windows).
+Archives include the executable `carl` (or `carl.exe` on Windows).
 
 ---
 
@@ -114,58 +111,80 @@ still require operator inspection before rerun.
 
 ### Direct download (Linux/macOS)
 
-```sh
-# Linux (amd64)
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_linux_amd64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-
-# macOS (Apple Silicon)
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_darwin_arm64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-
-# macOS (Intel)
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_darwin_amd64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-```
-
-Verify the download against `checksums.txt` before installing:
+Open the [latest release](https://github.com/goldjg/cARL/releases/latest).
+Download the archive for your architecture and the matching `checksums.txt`
+into an empty directory. Replace the example version in the following
+commands with the version on the release page; use the actual downloaded
+filename.
 
 ```sh
-curl -LO https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/checksums.txt
-sha256sum --check --ignore-missing checksums.txt
+version=1.1.0
+# Linux: choose linux_amd64 or linux_arm64
+# macOS: choose darwin_amd64 or darwin_arm64
+platform=linux_amd64
+archive="carl_${version}_${platform}.tar.gz"
+# Select the exact archive entry from the published checksum file.
+expected=$(awk -v name="$archive" '$2 == name {print}' checksums.txt)
+# On Linux, verify and extract only if the entry exists and matches.
+test -n "$expected" && printf '%s\n' "$expected" | sha256sum -c - && tar -xzf "$archive"
+# On macOS use this instead of the preceding Linux command:
+# test -n "$expected" && printf '%s\n' "$expected" | shasum -a 256 -c - && tar -xzf "$archive"
 ```
+
+Only after the check prints the selected filename as OK and extraction
+succeeds, install the binary:
+
+```sh
+sudo install -m 0755 carl /usr/local/bin/carl
+carl version
+```
+
+The final install command writes to a system directory and may replace an
+existing binary. Use a directory on your own PATH if you don't need a
+system-wide installation. Windows users can download the matching Windows
+amd64 ZIP and checksum, verify its SHA-256 in PowerShell using `Get-FileHash`,
+extract `carl.exe` and add its directory to PATH.
 
 ### Debian / Ubuntu (deb)
 
-Download and install the `.deb` package directly:
+Download the matching `.deb` and `checksums.txt` from the release page.
+Use the same exact-file verification technique as for the archive. Example
+filename (change version and architecture to match your download):
 
 ```sh
-curl -LO https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_linux_amd64.deb
-sudo dpkg -i carl_1.0.0-rc.1_linux_amd64.deb
+package=carl_1.1.0_linux_amd64.deb
+expected=$(awk -v name="$package" '$2 == name {print}' checksums.txt)
+test -n "$expected" && printf '%s\n' "$expected" | sha256sum -c - && sudo dpkg -i "$package"
 ```
 
-> **Future:** A signed apt repository is a planned distribution channel.
-> Until then, install from the `.deb` artefact directly.
+A signed apt repository is planned; currently use the package directly.
 
 ### Red Hat / Fedora / SUSE (rpm)
 
+Download and verify the matching `.rpm` from the release page, as above.
+
 ```sh
-curl -LO https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_linux_amd64.rpm
-sudo rpm -i carl_1.0.0-rc.1_linux_amd64.rpm
+package=carl_1.1.0_linux_amd64.rpm
+expected=$(awk -v name="$package" '$2 == name {print}' checksums.txt)
+test -n "$expected" && printf '%s\n' "$expected" | sha256sum -c - && sudo rpm -i "$package"
 ```
 
-> **Future:** A signed yum/dnf repository is a planned distribution channel.
-> Until then, install from the `.rpm` artefact directly.
+A signed yum/dnf repository is planned; currently use the package directly.
 
 ### Alpine Linux (apk)
 
+Download the matching `.apk` and checksum list from the release page. Verify
+the package before installing. The `--allow-untrusted` option bypasses Alpine's
+package-signature trust check; only use it after verifying the exact package
+from the intended release.
+
 ```sh
-curl -LO https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_linux_amd64.apk
-sudo apk add --allow-untrusted carl_1.0.0-rc.1_linux_amd64.apk
+package=carl_1.1.0_linux_amd64.apk
+expected=$(awk -v name="$package" '$2 == name {print}' checksums.txt)
+test -n "$expected" && printf '%s\n' "$expected" | sha256sum -c - && sudo apk add --allow-untrusted "$package"
 ```
 
-> **Future:** A signed Alpine package repository is a planned distribution channel.
-> Until then, install from the `.apk` artefact directly.
+A signed Alpine repository is planned; currently use the package directly.
 
 ### Homebrew (macOS / Linux)
 
@@ -275,12 +294,10 @@ Windows 10+/Server 2016+, and macOS 12+. macOS 11, supported by Go 1.24, is no
 longer supported. A newer local Go major may raise the OS minimum; use the
 release baseline for macOS 12 builds.
 
-Existing v1.0.1 archives for all five platforms were inspected with
+Historical evidence: the v1.0.1 archives for all five platforms were inspected with
 `go version -m`: they contain Go 1.24.13, not the patched compiler. Both Linux
 deb packages contain the same binaries as their corresponding archives.
-Changing `go.mod` does not patch these downloads or installed copies. A new
-release must rebuild all archives and deb/rpm/apk packages and update
-Homebrew, WinGet, caches, and internal mirrors. Inspect an extracted binary
+Changing `go.mod` does not patch those downloads or installed copies. Use rebuilt, verified release artefacts and update Homebrew, WinGet, caches and internal mirrors where necessary. Inspect an extracted binary
 with `go version -m /path/to/carl` before treating it as patched.
 
 ---

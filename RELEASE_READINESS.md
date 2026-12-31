@@ -1,17 +1,13 @@
-<!-- version: 1.0.1 -->
+<!-- version: 1.0.2 -->
 # v1.0.0-rc.1 Release Readiness
 
-This is historical validation evidence, not the current compiler requirement.
-Current source builds require Go 1.26.10 or later and releases pin 1.26.10; see
-[DISTRIBUTION.md](DISTRIBUTION.md#compiler-security-baseline).
+This record describes the v1.0.0-rc.1 validation run. It is historical evidence, not the current release status or compiler requirement. Current source builds require Go 1.26.10 or later; release workflows pin 1.26.10. See [compiler security baseline](DISTRIBUTION.md#compiler-security-baseline).
 
 ## Decision
 
-The repository is ready to create the `v1.0.0-rc.1` tag after this readiness
-change is merged and its required checks pass. No tag or release was created
-during this work.
+At the time of this review, the decision was to create the `v1.0.0-rc.1` tag after merging the readiness change and passing required checks. The validation run itself did not create a tag or release.
 
-Final `v1.0.0` remains gated on RC execution evidence: the real tag workflow,
+At that decision point, final `v1.0.0` was gated on RC execution evidence: the real tag workflow,
 signed/notarised macOS artefacts and Gatekeeper behaviour, prerelease asset
 publication, Homebrew/WinGet channel updates, and native smoke tests outside
 Windows amd64.

@@ -1,8 +1,65 @@
-<!-- version: 1.7.1 -->
+<!-- version: 1.7.2 -->
 
 ![](cARL.png)
 
 # cARL — Cognitive Agent Runtime Layer
+
+> **"cARL remembers why you made that decision three months ago, because neither you nor your coding agent will."**
+
+---
+
+## What is cARL?
+
+Your coding agent was asked to fix one bug. It added three dependencies and
+rewrote authentication. The next session forgot why you rejected that
+architecture six weeks ago.
+
+cARL gives coding agents repository-specific engineering rules, durable memory
+and a defined task scope. The CLI installs those files into your repository
+so you can review them in Git and use them across agent sessions and models.
+
+cARL guides agents; it does not sandbox them, enforce every instruction or
+replace code review. Keep your existing access controls and approval gates.
+
+## Start here
+
+Install the CLI from [GitHub Releases](https://github.com/goldjg/cARL/releases/latest),
+[Homebrew](#homebrew-macos--linux), or [WinGet](#winget-windows).
+
+Try it in a disposable Git repository first:
+
+```sh
+mkdir carl-demo
+cd carl-demo
+git init
+carl init
+carl doctor
+carl status
+carl pack effective
+```
+
+A healthy fresh installation reports its runtime status and the effective
+instruction packs. Inspect the files with `git status --short` and read
+`.github/carl/memory.md` and `.github/carl/current-pr-contract.template.md`.
+Try asking a supported coding agent to propose a plan for adding a one-line
+README to this disposable repository. Tell it not to edit yet. Look for a
+plan that identifies files, constraints and a validation step. If an agent
+skips the plan or claims governance is loaded without evidence, stop and
+check its adapter with `carl harness status`. That is a behavioural experiment,
+not a sandbox or compliance test. Delete the disposable directory yourself
+when finished, or keep it to explore the CLI.
+
+If a real repository already contains cARL files but no
+`.github/carl/runtime.json`, use `carl init --adopt` to preserve them.
+Ordinary `init` stops on a collision. See the
+[detailed quick start](#quick-start-cli) for verification, repair and migration.
+
+GitHub Copilot, Claude Code, Codex and Antigravity have production-validated
+adapters. Antigravity needed no adapter changes. Cursor has a working
+generation and sync path but awaits native-harness validation.
+
+<details>
+<summary>Release, build and harness status</summary>
 
 [![Release](https://img.shields.io/github/v/release/goldjg/cARL)](https://github.com/goldjg/cARL/releases/latest)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/goldjg/cARL)](go.mod)
@@ -17,118 +74,49 @@
 [![Cursor: theoretical](https://img.shields.io/badge/Cursor-theoretical-lightgrey)](CLI.md#carl-harness-list)
 [![Antigravity: production](https://img.shields.io/badge/Antigravity-production-brightgreen)](CLI.md#carl-harness-list)
 
-> **"cARL remembers why you made that decision three months ago, because neither you nor your coding agent will."**
-
----
-
-## What is cARL?
-
-cARL (Cognitive Agent Runtime Layer) is a version-controlled governance and instruction layer that sits inside your repository and shapes how AI coding agents behave — every session, every task, without re-prompting.
-
-It is not a framework. It is not a library. It is a set of committed files that give your agent persistent memory, engineering discipline, and bounded execution contracts.
-
----
-
-## Start here
-
-Install the CLI from
-[GitHub Releases](https://github.com/goldjg/cARL/releases),
-[Homebrew](#homebrew-macos--linux), or [WinGet](#winget-windows), then run:
-
-```sh
-cd /path/to/your-repository
-carl init
-carl doctor
-carl status
-```
-
-If cARL files already exist but `.github/carl/runtime.json` does not, use
-`carl init --adopt`; ordinary `init` stops rather than overwrite them. See the
-[detailed quick start](#quick-start-cli), the
-[v1 compatibility promise](COMPATIBILITY.md), and the
-[`v1.0.0-rc.1` readiness evidence](RELEASE_READINESS.md).
-
-The four production-validated harnesses are GitHub Copilot, Claude Code, Codex,
-and Antigravity. Antigravity required no adapter implementation changes — the
-existing adapter was successfully validated natively. Cursor adapters can be
-generated and synchronised, but remain theoretical until native-harness
-validation exists.
-
----
+</details>
 
 ## The Problem cARL Solves
 
-AI coding agents are powerful but amnesiac. Every session starts from scratch. Each new task re-discovers the same architectural decisions, security constraints, and engineering conventions — or ignores them entirely.
-
-The result is inconsistent behaviour, security regressions, dependency sprawl, and agents that confidently do the wrong thing because nobody told them otherwise — again.
-
-cARL solves this by providing:
-
-| Problem | cARL solution |
+| When an agent… | Where cARL records the guidance |
 |---|---|
-| Agent forgets architecture decisions | Durable truth cache in `.github/carl/memory.md` |
-| Agent ignores engineering standards | Modular instruction packs loaded every session |
-| Agent drifts out of scope mid-task | PR contracts constrain execution to approved scope |
-| Agent uses wrong tools recklessly | Tiered tool-permission governance |
-| Agent over-reasons or under-reasons | Cognition governance: minimum sufficient depth |
-| Session is lost, work is lost | Prompt-as-code plans in `.github/carl/plans/` |
-| Team cannot tell why policy is active | Local policy provenance via `carl explain` and `carl trace` |
+| Forgets architecture decisions | `.github/carl/memory.md` |
+| Ignores engineering standards | Modular instruction packs |
+| Drifts out of scope | Active PR contract |
+| Uses tools beyond the intended scope | Tiered tool policy |
+| Spends too much or too little effort reasoning | Minimum sufficient reasoning depth |
+| Loses task context on reset | Committed plans in `.github/carl/plans/` |
+| Cannot explain which policy is active | `carl explain` and `carl trace` |
 
----
+The shared loader directs the agent to load the effective instructions before
+work. The CLI can check files and policy composition; neither file presence nor
+a healthy status proves that the model followed the instructions.
 
 ## How cARL Differs from ADRs
 
-Architecture Decision Records (ADRs) are documents written for humans. They record decisions after the fact and are read by developers during onboarding or code review.
-
-cARL is agent-readable, partly structured governance written for agents. It is loaded before every task, not consulted after the fact. Where an ADR records why a decision was made, cARL enforces what the agent should and should not do as a result.
-
-| | ADR | cARL |
-|---|---|---|
-| **Audience** | Human developers | AI coding agents |
-| **When used** | After decision, during review | Before every task |
-| **Format** | Prose narrative | Structured instruction packs + YAML |
-| **Enforcement** | None (human discipline) | Loaded into agent context every session |
-| **Scope** | Single decision | Entire operating model |
-
-cARL complements ADRs. Use ADRs for human record-keeping. Use cARL to make those decisions machine-enforceable.
-
----
+An ADR records a decision and its rationale for people. cARL makes the
+constraints that follow from decisions available to an agent before it plans
+or executes a task. Keep your ADRs and link to them from durable memory.
+Validation and review are still needed to establish adherence.
 
 ## How cARL Differs from Prompt Engineering
 
-Prompt engineering is per-task. You write a prompt, get a result, and the instruction vanishes when the session ends.
-
-cARL is persistent. Instructions live in committed files. They are version-controlled, diffable, auditable, and always in scope. They survive model upgrades, session resets, and team member turnover.
-
-| | Prompt Engineering | cARL |
-|---|---|---|
-| **Persistence** | Per-session | Version-controlled |
-| **Discoverability** | Lost when session ends | Always in the repository |
-| **Consistency** | Re-typed or forgotten | Loaded automatically every session |
-| **Auditability** | None | Full git history |
-| **Team sharing** | Copy-paste | Committed and shared via version control |
-
----
+Commit repeated instructions and task contracts to the repository instead of
+retyping them in each chat. Git records the changes, and new sessions or
+different supported harnesses can load the same files. This reduces repeated
+steering; it does not guarantee the agent reads or remembers every rule.
 
 ## How cARL Differs from Agent Frameworks
 
-Agent frameworks (LangChain, AutoGen, CrewAI, etc.) are code. They orchestrate agents programmatically, define tool schemas, and wire up models in code.
+Agent frameworks such as LangChain, AutoGen and CrewAI orchestrate models and
+tools. cARL provides repository-local, language-agnostic governance for coding
+agents in their existing harness. It neither orchestrates agents nor executes
+their actions. The self-contained CLI installs and inspects governance, and
+the agent does not need a running cARL service.
 
-cARL is behavioural governance. It does not execute code. It shapes how an
-agent reasons, plans, and acts inside an existing coding-agent harness.
-GitHub Copilot, Claude Code, Codex, and Antigravity are production-supported.
-Antigravity required no adapter implementation changes — the existing adapter
-was successfully validated natively. No new runtime dependencies. No code to
-run. Cursor adapters are implemented and synchronised, but remain theoretical
-until they are tested end-to-end in their native harnesses.
-
-| | Agent Frameworks | cARL |
-|---|---|---|
-| **Nature** | Code libraries | Committed governance files |
-| **Deployment** | Runtime dependency | Repository files |
-| **Target** | New agent applications | Existing coding agents (Copilot, Claude Code, Codex, Cursor, Antigravity) |
-| **Concern** | Orchestration and tooling | Behavioural governance and discipline |
-| **Language coupling** | Yes | Language-agnostic |
+See [Architecture](ARCHITECTURE.md) for the loader, pack composition and
+governance state; [Compatibility](COMPATIBILITY.md) for the stable 1.x
+contract; and [CLI reference](CLI.md) for command details.
 
 ## JFrog Boost compatibility
 
@@ -282,35 +270,17 @@ does not prove that a native harness loaded or obeyed governance.
 
 ## Quick Start (CLI)
 
-The `carl` CLI installs and manages the cARL runtime in any repository.
-It is a single self-contained binary — no dependencies, no network required after download.
+The CLI manages the repository-local runtime. It has no mandatory network dependency; configured remote pack registries are opt-in.
 
 ### 1. Install the CLI
 
 #### Download a release archive (Linux / macOS)
 
-Download the latest archive for your platform from the
-[releases page](https://github.com/goldjg/cARL/releases/latest).
-For the release candidate, use the prerelease page rather than
-`releases/latest`:
-
-```sh
-# Linux (amd64)
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_linux_amd64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-
-# macOS (Apple Silicon)
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_darwin_arm64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-
-# macOS (Intel)
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_darwin_amd64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-```
-
-Windows users: download `carl_1.0.0-rc.1_windows_amd64.zip` from the
-[`v1.0.0-rc.1` prerelease](https://github.com/goldjg/cARL/releases/tag/v1.0.0-rc.1),
-extract `carl.exe`, and add it to your `PATH`.
+Choose the archive for your operating system and CPU from the
+[latest release](https://github.com/goldjg/cARL/releases/latest). Download its
+`checksums.txt` and verify the archive before extracting or installing it.
+See [Distribution: direct download](DISTRIBUTION.md#direct-download-linuxmacos)
+for commands, including Linux ARM64 and Windows.
 
 #### WinGet (Windows)
 
@@ -381,17 +351,15 @@ repository-owned Markdown file: cARL does not embed it, add it to
 `runtime.json`, or overwrite it during repair. Only this fixed path is
 recognized; other Markdown files in `.github/carl/` are not implicitly active.
 
-The shared loader used by supported harness adapters tells agents to apply
-this extension additively. It cannot weaken system instructions or core
-invariants or grant tool, execution, deployment, or task-scope authority.
-Review its prose for conflicts; cARL checks path shape, not semantic policy or
-model adherence. Run `carl doctor` or `carl status` for a point-in-time
-path-safety diagnostic. Neither command mediates a later agent read or
-guarantees the path has not changed; re-check immediately before reading.
-Passing inspection grants no authority, and extension content cannot grant
-tools, execution, deployment, or scope or weaken core invariants. `carl status`
-reports `Unsafe` when the extension path is invalid at inspection time;
-otherwise the absent or valid optional extension does not alter status.
+The shared loader tells agents to use the extension only to add stricter
+project controls. It cannot weaken system instructions or core invariants,
+grant tool or execution authority, authorise deployment or expand task scope.
+Review prose for conflicts: cARL checks path shape, not rule meaning or model
+adherence. `carl doctor` and `carl status` inspect the path at that moment;
+they cannot mediate a later read or prevent path replacement. Re-check the
+path immediately before reading. Passing inspection grants no authority.
+`carl status` reports `Unsafe` for an invalid extension path; an absent or
+valid optional extension leaves status unchanged.
 
 If existing project rules are currently in the managed file, review `git diff`
 or commit first, then copy and review them into the extension before running
@@ -407,7 +375,7 @@ apply the extension; update the runtime first.
 carl version
 ```
 
-Expected output:
+Illustrative output from the release candidate (your version and commit will differ):
 ```
 cARL CLI:
   Version:          1.0.0-rc.1
@@ -445,6 +413,8 @@ canonical state:
 carl repair
 ```
 
+> Before repair, review edits and keep a copy. Repair overwrites drifted managed files without a backup or prompt.
+>
 > `memory.md`, `runtime.json`, and repository-owned files outside
 > `runtime.json`'s `managedArtifacts` (including
 > `trust-boundaries.repository.md`) are not overwritten by `repair`.
@@ -466,11 +436,11 @@ See [CLI.md](CLI.md) for the full command reference.
 
 ### 6. Explore and compose packs
 
-List every discoverable instruction pack (bundled in the binary, present in
-the repository, selected in `.github/carl/packs.json`, or installed from an
-explicit registry), inspect one pack's versioned metadata, select packs for
-the repository, activate a named profile/role/task context, and compute the
-effective pack set:
+Start with read-only commands to see available packs and their effective
+policy. Selection writes user-owned `.github/carl/packs.json`, and profile
+activation writes `.github/carl/profiles.json`; review those changes before
+committing them. In a disposable repository, explore these commands (the
+`developer` profile must exist before you activate it):
 
 ```sh
 carl pack list
@@ -485,8 +455,8 @@ carl trace
 ```
 
 Repositories may optionally define HTTPS or repository-local registry indexes
-in `.github/carl/registries.json`. Registry access happens only when a
-registry search, install, or update command is invoked:
+in `.github/carl/registries.json`. Registry search, install and update explicitly access the configured source.
+These examples require a configured registry offering the named pack:
 
 ```sh
 carl pack registry list

@@ -1,11 +1,14 @@
-<!-- version: 1.9.1 -->
+<!-- version: 1.9.2 -->
 # cARL — Architecture Overview
 
 ---
 
 ## Conceptual Architecture
 
-cARL is a three-layer system:
+cARL separates the shared loader, reusable instruction packs and durable
+governance state. Agent harnesses read those files; the CLI installs and
+validates the repository-local state. Neither component is a runtime
+sandbox for the agent.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -44,14 +47,10 @@ cARL is a three-layer system:
 
 **File:** `.github/copilot-instructions.md`
 
-This is the shared adapter loader, not a separate governance authority.
-GitHub Copilot
-reads it directly; the production Claude Code, Codex, and Antigravity adapters
-route their agent sessions through it. Antigravity required no adapter
-implementation changes — the existing adapter was successfully validated
-natively. Cursor uses the same shim pattern, but has not yet been validated
-end-to-end in its native harness. It
-defines:
+GitHub Copilot reads this shared loader directly. Claude Code, Codex and
+Antigravity reach it through their production-validated shims. Antigravity
+needed no adapter changes. Cursor uses the same shim pattern but lacks native
+end-to-end evidence. The loader specifies:
 
 - Repository-local selection/profile/effective-pack hydration
 - The agent's default operating mode (plan-first)
@@ -92,7 +91,7 @@ native-harness evidence.
 
 **Directory:** `.github/instructions/`
 
-Modular, single-concern instruction files that provide focused guidance per language, platform, or cloud provider. Organized into four categories:
+Each pack covers one engineering concern. Packs are organised by core, language, platform and cloud categories.
 
 ### Core Packs (`.github/instructions/core/`)
 
@@ -128,9 +127,7 @@ Provider-specific security and operational guidance:
 
 ### Pack Metadata Model (schema version 1)
 
-Packs are addressable units of policy, not just files. Each pack has a
-versioned metadata record (`schemaVersion: 1`) derived from its canonical
-file plus runtime state:
+Each pack has a stable ID and a versioned metadata record (`schemaVersion: 1`). cARL derives the record from the canonical file and runtime state:
 
 | Field | Meaning |
 |---|---|
@@ -335,7 +332,7 @@ continue to read the unchanged inventory fields and ignore the additive graph.
 
 **Directory:** `.github/carl/`
 
-Templates and data artefacts used by cARLv2 packs. These are not instruction-pack logic — they are the runtime state that makes governance durable across sessions.
+These files record repository-specific governance and task state across sessions. Instruction packs refer to them rather than duplicating their contents.
 
 ### Ownership model
 
@@ -406,7 +403,7 @@ The cARLv2 cognition governance model separates agent work into five phases:
 
 **Key properties:**
 - Phases are distinct; do not blend planning and execution
-- PR contract constrains execution scope
+- The PR contract defines permitted scope; external controls and review enforce actual authority
 - Validation checks contract compliance, not just test passage
 - Context reset archives the contract and updates the memory cache
 
@@ -439,7 +436,7 @@ Benefits:
 - Version-controlled and diffable
 - Survives session resets and model switches
 - Line-addressable for targeted corrections
-- Immune to UI prompt truncation
+- Full contract stored outside the UI prompt; agent loading remains subject to context limits
 - Shared with the team via git
 
 ---

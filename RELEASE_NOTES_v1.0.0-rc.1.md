@@ -1,9 +1,7 @@
-<!-- version: 1.0.0 -->
+<!-- version: 1.0.1 -->
 # cARL v1.0.0-rc.1
 
-This is a release candidate, not the final stable `v1.0.0` release. It is
-intended for upgrade, installation, packaging, and coding-agent validation
-before the v1 compatibility line is declared final.
+Historical release notes for `v1.0.0-rc.1`, prepared to validate upgrades, installation, packaging and coding-agent integration before the stable 1.0 release. For current versions and installation see [Distribution](DISTRIBUTION.md). The support claims below describe the RC baseline.
 
 ## What cARL 1.0 is
 
@@ -34,10 +32,7 @@ already exist but `.github/carl/runtime.json` is absent.
 
 ## Shared governance across supported coding agents
 
-GitHub Copilot, Claude Code, and Codex use production-validated adapters that
-route to the same `.github/copilot-instructions.md` loader. Cursor and
-Antigravity have implemented detection, generation, drift, and sync support,
-but remain theoretical until native-harness execution is validated.
+At this RC baseline, GitHub Copilot, Claude Code and Codex had production-validated adapters using the shared `.github/copilot-instructions.md` loader. Cursor and Antigravity had detection, generation, drift and sync support, but native-harness execution had not yet been validated. See [current architecture](ARCHITECTURE.md#harness-adapter-boundary) for current evidence.
 
 Adapter presence and byte parity are local filesystem evidence. They do not
 prove that a model followed every instruction.
