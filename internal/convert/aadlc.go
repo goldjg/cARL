@@ -36,12 +36,16 @@ var aadlcSearchRoots = []string{
 func (a aadlcConverter) Discover(rootDir string) ([]Artefact, error) {
 	seen := make(map[string]bool)
 	var artefacts []Artefact
+	rootAbs, err := filepath.Abs(rootDir)
+	if err != nil {
+		return nil, err
+	}
 
 	add := func(rel string) error {
 		if seen[rel] {
 			return nil
 		}
-		path, err := pathsafe.Resolve(rootDir, rel)
+		path, err := pathsafe.Resolve(rootAbs, rel)
 		if err != nil {
 			return err
 		}
@@ -55,7 +59,7 @@ func (a aadlcConverter) Discover(rootDir string) ([]Artefact, error) {
 	}
 
 	for _, root := range aadlcSearchRoots {
-		abs, err := pathsafe.Resolve(rootDir, root)
+		abs, err := pathsafe.Resolve(rootAbs, root)
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +90,7 @@ func (a aadlcConverter) Discover(rootDir string) ([]Artefact, error) {
 			if !isConvertibleFile(p) {
 				return nil
 			}
-			rel, err := filepath.Rel(rootDir, p)
+			rel, err := filepath.Rel(rootAbs, p)
 			if err != nil {
 				return err
 			}

@@ -241,11 +241,15 @@ whole planned pack set before mutation. Writes are confined to canonical
 instruction-pack paths plus `.github/carl/installed-packs.json` and roll back
 if a transaction fails. Installation does not alter selection or activation.
 
-Repository mutation commands also share a repository-root confinement helper.
-It rejects absolute paths, backslash aliases, traversal, and existing symlink
-components before install, repair, harness sync, reconcile, conversion,
-manifest, profile, selection, repo-map, or registry writes. Read-only
-diagnostic commands preserve their separate, non-mutating behavior.
+Repository mutation commands also share a repository-root path-validation
+helper. It rejects absolute paths, backslash aliases, traversal, existing
+symlink components, detected mount boundaries and hard-linked or special-file
+targets before install, repair, harness sync, reconcile, conversion, manifest,
+profile, selection, repo-map, or registry writes. Read-only diagnostic commands
+preserve their separate, non-mutating behavior. This is incremental validation,
+not mediated directory-rooted I/O: concurrent replacement and rollback behavior
+remain an open P0 follow-up and are not claimed as solved by ordinary
+`Lstat` plus `MkdirAll`/`WriteFile` operations.
 
 The installed-pack manifest is committed provenance rather than runtime
 authority. It records the configured registry, artifact, digest, version, and

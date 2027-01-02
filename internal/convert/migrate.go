@@ -203,7 +203,7 @@ func (p *migrationPlan) routeMemory(it Item) {
 // no planned changes are left untouched.
 func (p *migrationPlan) applyTo(rootDir string) error {
 	if len(p.invariants) > 0 {
-		path, err := pathsafe.Resolve(rootDir, invariantsFile)
+		path, err := pathsafe.ResolveFile(rootDir, invariantsFile)
 		if err != nil {
 			return err
 		}
@@ -217,7 +217,7 @@ func (p *migrationPlan) applyTo(rootDir string) error {
 	}
 
 	if len(p.memory) > 0 || len(p.governance) > 0 {
-		path, err := pathsafe.Resolve(rootDir, memoryFile)
+		path, err := pathsafe.ResolveFile(rootDir, memoryFile)
 		if err != nil {
 			return err
 		}

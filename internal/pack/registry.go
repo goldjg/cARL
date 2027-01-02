@@ -434,7 +434,7 @@ func readRepoFile(rootDir, relative string, maxBytes int64) ([]byte, error) {
 // every existing symlink component. This keeps both reads and writes inside
 // the explicit repository root.
 func secureRepoPath(rootDir, relative string) (string, error) {
-	return pathsafe.Resolve(rootDir, relative)
+	return pathsafe.ResolveFile(rootDir, relative)
 }
 
 func (c *Command) loadRegistries(ctx context.Context, rootDir, registryID string) ([]loadedRegistry, error) {

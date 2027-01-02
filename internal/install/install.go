@@ -105,7 +105,7 @@ func (c *Command) RunInDirWithOptions(rootDir string, adopt bool) error {
 
 	var conflicts, missing []string
 	for _, f := range files {
-		target, err := pathsafe.Resolve(rootDir, f)
+		target, err := pathsafe.ResolveFile(rootDir, f)
 		if err != nil {
 			return fmt.Errorf("validate embedded artefact %s: %w", f, err)
 		}
@@ -134,7 +134,7 @@ func (c *Command) RunInDirWithOptions(rootDir string, adopt bool) error {
 		installFiles = missing
 	}
 	for _, f := range installFiles {
-		target, err := pathsafe.Resolve(rootDir, f)
+		target, err := pathsafe.ResolveFile(rootDir, f)
 		if err != nil {
 			return fmt.Errorf("validate embedded artefact %s: %w", f, err)
 		}

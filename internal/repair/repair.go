@@ -171,7 +171,7 @@ func (c *Command) restoreFile(rootDir, f string) error {
 	if err != nil {
 		return err
 	}
-	target, err := pathsafe.Resolve(rootDir, f)
+	target, err := pathsafe.ResolveFile(rootDir, f)
 	if err != nil {
 		return err
 	}

@@ -46,3 +46,28 @@ func TestResolveReturnsConfinementWithinRoot(t *testing.T) {
 		t.Fatalf("target escaped root: %s", target)
 	}
 }
+
+func TestResolveRejectsHardLinkedFile(t *testing.T) {
+	root := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside")
+	if err := os.WriteFile(outside, []byte("outside"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	inside := filepath.Join(root, "memory.md")
+	if err := os.Link(outside, inside); err != nil {
+		t.Skipf("hard links unavailable: %v", err)
+	}
+	if _, err := Resolve(root, "memory.md"); err == nil {
+		t.Fatal("Resolve succeeded for hard-linked file")
+	}
+}
+
+func TestResolveFileRejectsDirectoryAsFileTarget(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "directory"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ResolveFile(root, "directory"); err == nil {
+		t.Fatal("ResolveFile succeeded for directory file target")
+	}
+}

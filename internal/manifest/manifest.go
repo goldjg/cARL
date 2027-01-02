@@ -43,7 +43,7 @@ func Read(rootDir string) (*Runtime, error) {
 // Write serialises and writes the runtime manifest to rootDir/FileName.
 // It creates the parent directory if it does not exist.
 func Write(rootDir string, r *Runtime) error {
-	path, err := pathsafe.Resolve(rootDir, FileName)
+	path, err := pathsafe.ResolveFile(rootDir, FileName)
 	if err != nil {
 		return err
 	}
@@ -61,7 +61,7 @@ func Write(rootDir string, r *Runtime) error {
 // existing file. It is used when an explicit installation or adoption must
 // not race with, or overwrite, another manifest creator.
 func WriteNew(rootDir string, r *Runtime) error {
-	path, err := pathsafe.Resolve(rootDir, FileName)
+	path, err := pathsafe.ResolveFile(rootDir, FileName)
 	if err != nil {
 		return err
 	}

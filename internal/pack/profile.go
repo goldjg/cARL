@@ -92,7 +92,7 @@ func WriteProfiles(rootDir string, profiles *Profiles) error {
 		return fmt.Errorf("%s validation failed:\n- %s", ProfileFileName, joinIssues(issues))
 	}
 
-	p, err := pathsafe.Resolve(rootDir, ProfileFileName)
+	p, err := pathsafe.ResolveFile(rootDir, ProfileFileName)
 	if err != nil {
 		return err
 	}

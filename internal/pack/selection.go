@@ -65,7 +65,7 @@ func WriteSelection(rootDir string, ids []string) error {
 	}
 	sort.Strings(out)
 
-	p, err := pathsafe.Resolve(rootDir, SelectionFileName)
+	p, err := pathsafe.ResolveFile(rootDir, SelectionFileName)
 	if err != nil {
 		return err
 	}

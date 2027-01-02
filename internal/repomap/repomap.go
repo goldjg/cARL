@@ -148,7 +148,7 @@ func Build(rootDir string) (*Map, error) {
 // writeMap serialises m as indented JSON and writes it to rootDir/OutputFile.
 // It creates the parent directory if it does not exist.
 func writeMap(rootDir string, m *Map) error {
-	path, err := pathsafe.Resolve(rootDir, OutputFile)
+	path, err := pathsafe.ResolveFile(rootDir, OutputFile)
 	if err != nil {
 		return err
 	}

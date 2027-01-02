@@ -305,7 +305,7 @@ func (c *Command) RunSyncInDir(rootDir string, harnessIDs []string) error {
 		if err != nil {
 			return fmt.Errorf("read canonical source %q for harness %q: %w", w.sourceFile, w.adapterID, err)
 		}
-		target, err := pathsafe.Resolve(rootDir, w.path)
+		target, err := pathsafe.ResolveFile(rootDir, w.path)
 		if err != nil {
 			return fmt.Errorf("validate adapter target %s: %w", w.path, err)
 		}

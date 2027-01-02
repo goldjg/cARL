@@ -3,13 +3,13 @@
 ## Plan metadata
 
 - Issue: `#54`
-- Status: completed first P0/P1 slice
+- Status: incremental P0 slice complete; full P0 remains open
 - Scope: first P0/P1 assurance slice
 - Baseline: architectural review commit `95b0b6f`
 
 ## Goal
 
-Validate and improve repository filesystem confinement for install, repair,
+Validate and improve repository mutation path safety for install, repair,
 harness sync, reconcile and rollback/mutation paths without changing legacy
 diagnostic exit semantics.
 
@@ -17,7 +17,7 @@ diagnostic exit semantics.
 
 | Finding | Status | Current evidence | Follow-up |
 |---|---|---|---|
-| P0 repository filesystem confinement | Addressed for the reviewed mutation surfaces in this slice | Shared `internal/pathsafe` confinement now guards install, repair, harness sync, reconcile, conversion, manifest/profile/selection/repo-map and registry writes; focused traversal/symlink sentinel tests pass | Review remaining mutators and keep unresolved security evidence private |
+| P0 repository filesystem confinement | Incremental hardening addressed; full concurrent confinement open | Shared `internal/pathsafe` validation now guards install, repair, harness sync, reconcile, conversion, manifest/profile/selection/repo-map and registry writes; relative-root, traversal, symlink, hard-link and special-target tests cover the incremental slice | Evaluate directory-rooted I/O with `os.Root` or equivalent across validation and rollback paths; test platform semantics; keep P0 open until concurrent replacement is established |
 | P1 README/VISION/GLOSSARY/CLI/architecture claims | Outstanding | Documentation already distinguishes some detection and policy semantics, but issue-wide claims need a current evidence pass | Update only confirmed claim drift |
 | P1 inventory completeness and strict machine-readable checks | Outstanding | Runtime manifest and status/doctor/repair inventory code exist; strict opt-in semantics still need audit | Add only after P0 slice |
 | P1 pack/native hydration parity | Outstanding | Deterministic compose, explain and native loaders exist; parity evidence remains harness-specific | Add empirical or fixture parity tests |

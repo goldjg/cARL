@@ -104,7 +104,7 @@ func (c *Command) RunInDirWithOptions(rootDir string, repairMarkers bool) error 
 	}
 
 	// Verify memory.md exists.
-	memPath, err := pathsafe.Resolve(rootDir, MemoryFile)
+	memPath, err := pathsafe.ResolveFile(rootDir, MemoryFile)
 	if err != nil {
 		return fmt.Errorf("validate memory path: %w", err)
 	}
