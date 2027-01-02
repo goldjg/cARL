@@ -242,6 +242,24 @@ jobs:
         shell: pwsh
         run: Write-Host "WINGETCREATE_TOKEN is not configured; skipping WinGet publish."
 
+      - name: Sync winget-pkgs fork with upstream
+        # wingetcreate fails with "forked repository could not be synced" when
+        # the token owner's fork has diverged; sync it first.
+        if: ${{ env.WINGETCREATE_TOKEN != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ env.WINGETCREATE_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $owner = gh api user --jq .login
+          if ($LASTEXITCODE -ne 0) { throw "Unable to resolve WinGet token owner." }
+          gh api --method POST "repos/$owner/winget-pkgs/merge-upstream" -f branch=master
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Fork sync failed; attempting hard sync via gh repo sync."
+            gh repo sync "$owner/winget-pkgs" --branch master --force
+            if ($LASTEXITCODE -ne 0) { throw "Unable to sync $owner/winget-pkgs with upstream." }
+          }
+
       - name: Submit WinGet manifest PR
         if: ${{ env.WINGETCREATE_TOKEN != '' }}
         shell: pwsh
