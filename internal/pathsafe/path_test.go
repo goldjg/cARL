@@ -118,6 +118,34 @@ func TestWriteFilePositiveControlWritesLegitimately(t *testing.T) {
 	}
 }
 
+func TestRootDirectWriteRejectsOutsideSymlink(t *testing.T) {
+	root := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.WriteFile(outside, []byte("outside sentinel"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	dirRoot, err := OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dirRoot.Close()
+	// Create an absolute outside-target symlink explicitly for the boundary test.
+	link := filepath.Join(root, "memory.md")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := dirRoot.WriteFile("memory.md", []byte("changed"), 0644); err == nil {
+		t.Fatal("direct rooted write followed an outside symlink")
+	}
+	got, err := os.ReadFile(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "outside sentinel" {
+		t.Fatalf("outside sentinel changed: %q", got)
+	}
+}
+
 func TestWriteFileConcurrentSymlinkReplacementLeavesOutsideSentinel(t *testing.T) {
 	root := t.TempDir()
 	target := filepath.Join(root, "memory.md")

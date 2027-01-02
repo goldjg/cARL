@@ -122,11 +122,12 @@ func OpenRoot(rootDir string) (*os.Root, error) {
 // already-open root handle. Hard-link and mount policy races remain residual
 // and require external enforcement in privileged environments.
 func WriteFile(root *os.Root, rootDir, relative string, data []byte, perm os.FileMode) error {
-	target, err := ResolveFile(rootDir, relative)
-	if err != nil {
+	if _, err := ResolveWithin(root, relative); err != nil {
 		return err
 	}
-	_ = target
+	// Keep rootDir in the signature for compatibility with callers while the
+	// policy and access checks both operate on the same rooted handle.
+	_ = rootDir
 	dir := filepath.ToSlash(filepath.Dir(relative))
 	if dir != "." {
 		if err := root.MkdirAll(dir, 0755); err != nil {
@@ -134,6 +135,65 @@ func WriteFile(root *os.Root, rootDir, relative string, data []byte, perm os.Fil
 		}
 	}
 	return root.WriteFile(filepath.ToSlash(relative), data, perm)
+}
+
+// ResolveWithin validates a canonical relative path against the already-open
+// repository root handle. Policy inspection and subsequent rooted access share
+// that handle, avoiding the separate ordinary-path reference used by Resolve.
+func ResolveWithin(root *os.Root, relative string) (string, error) {
+	if relative == "" {
+		return "", fmt.Errorf("empty repository-relative path")
+	}
+	if strings.Contains(relative, `\`) {
+		return "", fmt.Errorf("path %q contains a backslash", relative)
+	}
+	if filepath.IsAbs(relative) || path.IsAbs(relative) {
+		return "", fmt.Errorf("path %q is absolute", relative)
+	}
+	clean := path.Clean(relative)
+	if clean == "." || clean != relative || clean == ".." || strings.HasPrefix(clean, "../") {
+		return "", fmt.Errorf("path %q is not canonical", relative)
+	}
+	if strings.Contains(relative, ":") {
+		return "", fmt.Errorf("path %q contains a volume separator", relative)
+	}
+
+	components := strings.Split(filepath.ToSlash(relative), "/")
+	current := ""
+	for i, component := range components {
+		current = filepath.ToSlash(filepath.Join(current, component))
+		info, err := root.Lstat(current)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return "", fmt.Errorf("inspect rooted path %q: %w", relative, err)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("path %q traverses symlink %q", relative, current)
+		}
+		if i < len(components)-1 {
+			if !info.IsDir() {
+				return "", fmt.Errorf("path %q has non-directory component %q", relative, current)
+			}
+			continue
+		}
+		if info.Mode().IsRegular() {
+			if count, ok := linkCount(info); ok && count > 1 {
+				return "", fmt.Errorf("path %q resolves to a hard-linked file %q", relative, current)
+			}
+		} else if info.Mode()&os.ModeNamedPipe != 0 ||
+			info.Mode()&os.ModeSocket != 0 ||
+			info.Mode()&os.ModeDevice != 0 ||
+			info.Mode()&os.ModeCharDevice != 0 {
+			return "", fmt.Errorf("path %q resolves to non-regular file %q", relative, current)
+		} else if !info.IsDir() {
+			return "", fmt.Errorf("path %q resolves to non-regular file %q", relative, current)
+		} else {
+			return "", fmt.Errorf("path %q resolves to directory %q", relative, current)
+		}
+	}
+	return relative, nil
 }
 
 // ResolveFile additionally requires an existing final target to be a regular
