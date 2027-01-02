@@ -3,10 +3,11 @@ package convert
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 // Canonical cARL destination artefacts (repository-relative).
@@ -88,11 +89,19 @@ func buildPlan(rootDir, source string, artefacts []Artefact, items []Item) (*mig
 
 	// Load existing cARL content. Missing files are treated as empty, which
 	// lets convert run before the destinations are fully populated.
-	invContent, err := readOptional(filepath.Join(rootDir, filepath.FromSlash(invariantsFile)))
+	invPath, err := pathsafe.Resolve(rootDir, invariantsFile)
 	if err != nil {
 		return nil, err
 	}
-	memContent, err := readOptional(filepath.Join(rootDir, filepath.FromSlash(memoryFile)))
+	invContent, err := readOptional(invPath)
+	if err != nil {
+		return nil, err
+	}
+	memPath, err := pathsafe.Resolve(rootDir, memoryFile)
+	if err != nil {
+		return nil, err
+	}
+	memContent, err := readOptional(memPath)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +203,10 @@ func (p *migrationPlan) routeMemory(it Item) {
 // no planned changes are left untouched.
 func (p *migrationPlan) applyTo(rootDir string) error {
 	if len(p.invariants) > 0 {
-		path := filepath.Join(rootDir, filepath.FromSlash(invariantsFile))
+		path, err := pathsafe.Resolve(rootDir, invariantsFile)
+		if err != nil {
+			return err
+		}
 		if p.invariantsContent == "" {
 			return fmt.Errorf("%s not found — run `carl init` first", invariantsFile)
 		}
@@ -205,7 +217,10 @@ func (p *migrationPlan) applyTo(rootDir string) error {
 	}
 
 	if len(p.memory) > 0 || len(p.governance) > 0 {
-		path := filepath.Join(rootDir, filepath.FromSlash(memoryFile))
+		path, err := pathsafe.Resolve(rootDir, memoryFile)
+		if err != nil {
+			return err
+		}
 		if p.memoryContent == "" {
 			return fmt.Errorf("%s not found — run `carl init` first", memoryFile)
 		}

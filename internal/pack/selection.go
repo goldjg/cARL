@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 // SelectionFileName is the path of the pack selection artefact relative to
@@ -24,7 +26,10 @@ type Selection struct {
 // back to legacy runtime.json-derived selection. Malformed content is an
 // explicit error — never a silent fallback.
 func ReadSelection(rootDir string) (*Selection, error) {
-	p := filepath.Join(rootDir, filepath.FromSlash(SelectionFileName))
+	p, err := pathsafe.Resolve(rootDir, SelectionFileName)
+	if err != nil {
+		return nil, err
+	}
 	data, err := os.ReadFile(p)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -60,7 +65,10 @@ func WriteSelection(rootDir string, ids []string) error {
 	}
 	sort.Strings(out)
 
-	p := filepath.Join(rootDir, filepath.FromSlash(SelectionFileName))
+	p, err := pathsafe.Resolve(rootDir, SelectionFileName)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
 		return fmt.Errorf("create %s directory: %w", SelectionFileName, err)
 	}

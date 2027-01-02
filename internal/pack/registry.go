@@ -18,6 +18,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 const (
@@ -432,33 +434,7 @@ func readRepoFile(rootDir, relative string, maxBytes int64) ([]byte, error) {
 // every existing symlink component. This keeps both reads and writes inside
 // the explicit repository root.
 func secureRepoPath(rootDir, relative string) (string, error) {
-	if err := validateRepoRelativePath(relative, path.Ext(relative)); err != nil {
-		return "", err
-	}
-	rootAbs, err := filepath.Abs(rootDir)
-	if err != nil {
-		return "", fmt.Errorf("resolve repository root: %w", err)
-	}
-	target := filepath.Join(rootAbs, filepath.FromSlash(relative))
-	rel, err := filepath.Rel(rootAbs, target)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("path %q escapes repository root", relative)
-	}
-	current := rootAbs
-	for _, component := range strings.Split(filepath.FromSlash(relative), string(filepath.Separator)) {
-		current = filepath.Join(current, component)
-		info, statErr := os.Lstat(current)
-		if statErr != nil {
-			if os.IsNotExist(statErr) {
-				continue
-			}
-			return "", fmt.Errorf("inspect %s: %w", relative, statErr)
-		}
-		if info.Mode()&os.ModeSymlink != 0 {
-			return "", fmt.Errorf("path %q traverses symlink %q", relative, current)
-		}
-	}
-	return target, nil
+	return pathsafe.Resolve(rootDir, relative)
 }
 
 func (c *Command) loadRegistries(ctx context.Context, rootDir, registryID string) ([]loadedRegistry, error) {

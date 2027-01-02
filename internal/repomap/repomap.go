@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 // OutputFile is the path of the generated repo map relative to the repository root.
@@ -146,7 +148,10 @@ func Build(rootDir string) (*Map, error) {
 // writeMap serialises m as indented JSON and writes it to rootDir/OutputFile.
 // It creates the parent directory if it does not exist.
 func writeMap(rootDir string, m *Map) error {
-	path := filepath.Join(rootDir, filepath.FromSlash(OutputFile))
+	path, err := pathsafe.Resolve(rootDir, OutputFile)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/goldjg/carl/internal/manifest"
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 // Artifacts provides read access to embedded runtime files.
@@ -104,7 +105,10 @@ func (c *Command) RunInDirWithOptions(rootDir string, adopt bool) error {
 
 	var conflicts, missing []string
 	for _, f := range files {
-		target := filepath.Join(rootDir, filepath.FromSlash(f))
+		target, err := pathsafe.Resolve(rootDir, f)
+		if err != nil {
+			return fmt.Errorf("validate embedded artefact %s: %w", f, err)
+		}
 		_, statErr := os.Stat(target)
 		switch {
 		case statErr == nil:
@@ -130,7 +134,10 @@ func (c *Command) RunInDirWithOptions(rootDir string, adopt bool) error {
 		installFiles = missing
 	}
 	for _, f := range installFiles {
-		target := filepath.Join(rootDir, filepath.FromSlash(f))
+		target, err := pathsafe.Resolve(rootDir, f)
+		if err != nil {
+			return fmt.Errorf("validate embedded artefact %s: %w", f, err)
+		}
 		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 			return fmt.Errorf("create directory for %s: %w", f, err)
 		}

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/goldjg/carl/internal/manifest"
+	"github.com/goldjg/carl/internal/pathsafe"
 	"github.com/goldjg/carl/internal/trustboundary"
 )
 
@@ -170,7 +171,10 @@ func (c *Command) restoreFile(rootDir, f string) error {
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(rootDir, filepath.FromSlash(f))
+	target, err := pathsafe.Resolve(rootDir, f)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 		return err
 	}

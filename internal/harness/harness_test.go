@@ -620,6 +620,37 @@ func TestHarness_Sync_UnknownHarness_ReturnsError(t *testing.T) {
 	}
 }
 
+func TestHarness_SyncRejectsSymlinkedParentSentinel(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	githubDir := filepath.Join(root, ".github")
+	if err := os.MkdirAll(githubDir, 0755); err == nil {
+		_ = os.Remove(githubDir)
+	}
+	if err := os.Symlink(outside, githubDir); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	sentinel := filepath.Join(outside, "copilot-instructions.md")
+	if err := os.WriteFile(sentinel, []byte("outside sentinel"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	arts := &testArts{files: map[string][]byte{
+		".github/copilot-instructions.md": []byte("must-not-write"),
+	}}
+	cmd := harness.New(arts)
+	err := cmd.RunSyncInDir(root, []string{"copilot"})
+	if err == nil {
+		t.Fatal("RunSyncInDir succeeded through symlinked parent")
+	}
+	got, readErr := os.ReadFile(sentinel)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if string(got) != "outside sentinel" {
+		t.Fatalf("outside sentinel changed: %q", got)
+	}
+}
+
 // Contract assertion S4: sync writes the canonical content from embedded
 // artefacts to the adapter file. This test uses its own testArts fixture
 // (distinct from newTestArts) to verify that whatever content the Artifacts

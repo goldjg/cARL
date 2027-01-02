@@ -137,6 +137,15 @@ contracts require a major version. Human-readable formatting, prose,
 compatible bundled policy revisions, internal implementation detail, and
 explicitly theoretical harness behaviour are not byte-for-byte promises.
 
+Repository mutations use repository-relative path validation: absolute paths,
+backslash aliases, traversal, and existing symlink components are rejected
+before install, repair, harness sync, reconcile, conversion, manifest, profile,
+selection, repo-map, or registry mutation writes. Read-only status and doctor
+diagnostics retain their legacy behaviour and report unsafe trust-boundary
+paths separately. This confinement protects repository writes; it does not
+prove that a model loaded or adhered to policy or that privileged execution
+is externally authorized.
+
 <!-- BEGIN GENERATED: reconcile -->
 ## Repository snapshot
 

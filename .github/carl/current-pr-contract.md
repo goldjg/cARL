@@ -1,6 +1,42 @@
 <!-- version: 1.0.5 -->
 # Current PR Contract
 
+## Active contract - issue 54 P0 filesystem assurance slice (2027-01-02)
+
+Goal: prove repository filesystem confinement across cARL install, repair,
+harness sync, reconcile and registry mutation paths; implement shared
+confinement checks and focused regression tests using harmless sentinels.
+Prefer small, independently reviewable work and do not silently drop the
+remaining findings in issue 54.
+
+- Approved scope: this contract, a new plan under `.github/carl/plans/`,
+  `.github/carl/memory.md` when durable findings are established,
+  README/CLI/ARCHITECTURE/ROADMAP documentation where needed,
+  `internal/pathsafe/**`, install/repair/harness/reconcile/registry/manifest
+  mutation call sites and focused tests.
+- Reconciliation matrix must classify issue 54 findings as addressed,
+  outstanding, disproved or deferred with source/PR and current evidence.
+- Preserve existing CLI exit semantics, 1.x compatibility, platform support,
+  legacy diagnostics, and explicit overwrite behaviour.
+- Contract assertions:
+  1. Repository-relative mutation targets reject absolute paths, traversal,
+     backslash aliases and symlinked path components.
+  2. Rollback and post-failure cleanup cannot restore or delete outside the
+     repository root.
+  3. Legacy read-only diagnostic behaviour remains successful unless a command
+     already has an error contract.
+  4. Policy loading remains evidence of resolution only; it establishes no
+     behavioural adherence or external authorization.
+- Validation: focused package tests, `go test ./...`, `go vet ./...`,
+  `gofmt -l`, `git diff --check`, and disposable fixture sentinels.
+- Stop on unrelated worktree changes, compatibility breakage, required
+  new dependencies, public exploit detail, or an unresolved security finding.
+  Security-sensitive evidence must be handled through the private vulnerability
+  reporting process, not posted publicly.
+- No merge, tag, release, secret or external mutation is authorized.
+
+The following completed Go patch contract is superseded for this issue slice.
+
 ## Active contract — Go security patch (2027-01-02)
 
 Owner requested the patch and a focused pull request. This task supersedes

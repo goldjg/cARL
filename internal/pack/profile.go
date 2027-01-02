@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 // ProfileFileName is the path of the user-owned profile artefact relative to
@@ -52,7 +54,10 @@ type ActiveProfileContext struct {
 // ReadProfiles reads and strictly validates profiles.json. A missing file is
 // not an error: callers retain the legacy selected-as-active behaviour.
 func ReadProfiles(rootDir string) (*Profiles, error) {
-	p := filepath.Join(rootDir, filepath.FromSlash(ProfileFileName))
+	p, err := pathsafe.Resolve(rootDir, ProfileFileName)
+	if err != nil {
+		return nil, err
+	}
 	data, err := os.ReadFile(p)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -87,7 +92,10 @@ func WriteProfiles(rootDir string, profiles *Profiles) error {
 		return fmt.Errorf("%s validation failed:\n- %s", ProfileFileName, joinIssues(issues))
 	}
 
-	p := filepath.Join(rootDir, filepath.FromSlash(ProfileFileName))
+	p, err := pathsafe.Resolve(rootDir, ProfileFileName)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
 		return fmt.Errorf("create %s directory: %w", ProfileFileName, err)
 	}
