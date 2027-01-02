@@ -171,12 +171,10 @@ func (c *Command) restoreFile(rootDir, f string) error {
 	if err != nil {
 		return err
 	}
-	target, err := pathsafe.ResolveFile(rootDir, f)
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-		return err
-	}
-	return os.WriteFile(target, content, 0644)
+	defer dirRoot.Close()
+	return pathsafe.WriteFile(dirRoot, rootDir, f, content, 0644)
 }

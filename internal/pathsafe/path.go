@@ -89,6 +89,45 @@ func Resolve(rootDir, relative string) (string, error) {
 	return target, nil
 }
 
+// OpenRoot opens a repository directory handle. The root itself must not be a
+// symlink. Mutation methods on the returned os.Root are confined to this
+// directory tree and preserve that confinement across ordinary root writes.
+func OpenRoot(rootDir string) (*os.Root, error) {
+	rootAbs, err := filepath.Abs(rootDir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve repository root: %w", err)
+	}
+	info, err := os.Lstat(rootAbs)
+	if err != nil {
+		return nil, fmt.Errorf("inspect repository root: %w", err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return nil, fmt.Errorf("repository root %q is a symlink", rootAbs)
+	}
+	root, err := os.OpenRoot(rootAbs)
+	if err != nil {
+		return nil, fmt.Errorf("open repository root: %w", err)
+	}
+	return root, nil
+}
+
+// WriteFile validates and writes relative using a directory-rooted handle.
+// It does not replace Resolve/ResolveFile policy; it adds an I/O boundary.
+func WriteFile(root *os.Root, rootDir, relative string, data []byte, perm os.FileMode) error {
+	target, err := ResolveFile(rootDir, relative)
+	if err != nil {
+		return err
+	}
+	_ = target
+	dir := filepath.ToSlash(filepath.Dir(relative))
+	if dir != "." {
+		if err := root.MkdirAll(dir, 0755); err != nil {
+			return err
+		}
+	}
+	return root.WriteFile(filepath.ToSlash(relative), data, perm)
+}
+
 // ResolveFile additionally requires an existing final target to be a regular
 // file. For a missing target, Resolve validates its repository-relative path.
 func ResolveFile(rootDir, relative string) (string, error) {

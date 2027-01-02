@@ -148,18 +148,16 @@ func Build(rootDir string) (*Map, error) {
 // writeMap serialises m as indented JSON and writes it to rootDir/OutputFile.
 // It creates the parent directory if it does not exist.
 func writeMap(rootDir string, m *Map) error {
-	path, err := pathsafe.ResolveFile(rootDir, OutputFile)
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return err
-	}
+	defer dirRoot.Close()
 	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(data, '\n'), 0644)
+	return pathsafe.WriteFile(dirRoot, rootDir, OutputFile, append(data, '\n'), 0644)
 }
 
 // skipDir reports whether a directory should be excluded from all scans.

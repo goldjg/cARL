@@ -143,11 +143,13 @@ files, directories used as file targets, and special-file targets are rejected
 before install, repair, harness sync, reconcile, conversion, manifest, profile,
 selection, repo-map, or registry mutation writes. Read-only status and doctor
 diagnostics retain their legacy behaviour and report unsafe trust-boundary
-paths separately. This validation is incremental hardening, not proof of
-concurrent confinement: ordinary post-validation I/O can still race and
-`os.Root`-mediated operations are not yet implemented across every mutation.
-It does not prove that a model loaded or adhered to policy or that privileged
-execution is externally authorized.
+paths separately. Production mutation writes also use `os.Root` directory
+handles where the current Go toolchain provides them. This improves concurrent
+replacement containment and rollback/cleanup confinement, but native
+Linux/macOS/Windows evidence remains platform-dependent and `os.Root` has
+documented limitations on JS, Plan 9 and some metadata operations. It does not
+prove that a model loaded or adhered to policy or that privileged execution is
+externally authorized.
 
 <!-- BEGIN GENERATED: reconcile -->
 ## Repository snapshot

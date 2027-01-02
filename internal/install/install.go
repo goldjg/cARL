@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/goldjg/carl/internal/manifest"
@@ -133,19 +132,17 @@ func (c *Command) RunInDirWithOptions(rootDir string, adopt bool) error {
 	if adopt {
 		installFiles = missing
 	}
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
+	if err != nil {
+		return fmt.Errorf("open repository root: %w", err)
+	}
+	defer dirRoot.Close()
 	for _, f := range installFiles {
-		target, err := pathsafe.ResolveFile(rootDir, f)
-		if err != nil {
-			return fmt.Errorf("validate embedded artefact %s: %w", f, err)
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-			return fmt.Errorf("create directory for %s: %w", f, err)
-		}
 		content, err := c.arts.Open(f)
 		if err != nil {
 			return fmt.Errorf("read embedded artefact %s: %w", f, err)
 		}
-		if err := os.WriteFile(target, content, 0644); err != nil {
+		if err := pathsafe.WriteFile(dirRoot, rootDir, f, content, 0644); err != nil {
 			return fmt.Errorf("write %s: %w", f, err)
 		}
 	}

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -92,18 +91,16 @@ func WriteProfiles(rootDir string, profiles *Profiles) error {
 		return fmt.Errorf("%s validation failed:\n- %s", ProfileFileName, joinIssues(issues))
 	}
 
-	p, err := pathsafe.ResolveFile(rootDir, ProfileFileName)
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
-		return fmt.Errorf("create %s directory: %w", ProfileFileName, err)
-	}
+	defer dirRoot.Close()
 	data, err := json.MarshalIndent(profiles, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal %s: %w", ProfileFileName, err)
 	}
-	return os.WriteFile(p, append(data, '\n'), 0644)
+	return pathsafe.WriteFile(dirRoot, rootDir, ProfileFileName, append(data, '\n'), 0644)
 }
 
 // ValidateProfiles validates the profile schema without relying on repository

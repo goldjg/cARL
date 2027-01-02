@@ -145,7 +145,12 @@ func (c *Command) RunInDirWithOptions(rootDir string, repairMarkers bool) error 
 		return nil
 	}
 
-	if err := os.WriteFile(memPath, []byte(newContent), 0644); err != nil {
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
+	if err != nil {
+		return err
+	}
+	defer dirRoot.Close()
+	if err := pathsafe.WriteFile(dirRoot, rootDir, MemoryFile, []byte(newContent), 0644); err != nil {
 		return fmt.Errorf("write memory.md: %w", err)
 	}
 

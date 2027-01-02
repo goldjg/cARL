@@ -247,9 +247,11 @@ symlink components, detected mount boundaries and hard-linked or special-file
 targets before install, repair, harness sync, reconcile, conversion, manifest,
 profile, selection, repo-map, or registry writes. Read-only diagnostic commands
 preserve their separate, non-mutating behavior. This is incremental validation,
-not mediated directory-rooted I/O: concurrent replacement and rollback behavior
-remain an open P0 follow-up and are not claimed as solved by ordinary
-`Lstat` plus `MkdirAll`/`WriteFile` operations.
+plus directory-rooted I/O for the mutation surfaces listed above. Native
+concurrent replacement and rollback evidence remains platform-specific; P0
+should not be described as complete until Linux/macOS/Windows validation is
+recorded. `os.Root` also has documented JS/Plan 9 and metadata-operation
+limitations.
 
 The installed-pack manifest is committed provenance rather than runtime
 authority. It records the configured registry, artifact, digest, version, and
