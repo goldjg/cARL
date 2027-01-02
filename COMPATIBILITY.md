@@ -1,9 +1,7 @@
-<!-- version: 1.0.1 -->
+<!-- version: 1.0.2 -->
 # cARL 1.x Compatibility Policy
 
-This policy defines the public compatibility promise for the cARL `1.x`
-series. It covers documented product contracts, not every implementation
-detail.
+The cARL `1.x` compatibility promise covers documented commands, data formats, policy composition and ownership boundaries. Internal implementation details and human-readable prose may change.
 
 ## Stable throughout 1.x
 
@@ -27,9 +25,7 @@ The following interfaces are stable for compatible `1.x` releases:
 - the documented lifecycle behaviour of `init`, `init --adopt`, `doctor`,
   `repair`, `status`, `map`, `reconcile`, and harness management.
 
-Stable means that a compatible `1.x` release will preserve the documented
-meaning and safety properties of these interfaces. It does not mean that every
-implementation, diagnostic sentence, or line of output is frozen.
+Compatible `1.x` releases preserve the documented meaning and safety properties of these interfaces. Use schema-versioned output in automation; diagnostic wording may change.
 
 ## Compatible evolution
 
@@ -95,7 +91,4 @@ guidance and does not grant permissions or override system/core invariants.
 
 ## Evidence boundary
 
-Compatibility of cARL files and commands does not prove that a coding agent
-loaded, understood, or obeyed every instruction. Harness support tiers and
-policy provenance describe observable integration evidence, not hidden model
-reasoning or perfect instruction compliance.
+Compatible files and commands establish interface behaviour. Verify separately that a native coding agent loads and applies governance. Harness support tiers and policy provenance report observed integration evidence; they do not expose hidden model reasoning or prove perfect adherence.

@@ -1,15 +1,15 @@
-<!-- version: 1.12.0 -->
+<!-- version: 1.12.1 -->
 # cARL — Roadmap
 
-This roadmap describes the strategic direction and future evolution of cARL. None of the items marked as not started are implemented in the current codebase. Items are recorded here to preserve intent and prevent rediscovery.
+Delivered work is recorded alongside proposed changes so future tasks retain the rationale. Items marked not started are proposals, not shipped features.
 
 ---
 
 ## Strategic Direction
 
-cARL is evolving from a GitHub Copilot-focused governance system into a **harness-agnostic governance runtime with harness-specific bootloaders**.
+cARL began with GitHub Copilot and now uses a shared loader across supported coding-agent harnesses. Its aim is to make the same repository governance usable across tools.
 
-The goal is to provide consistent governance — memory, contracts, policies, and operating modes — across heterogeneous coding agents. cARL does not aim to replace agent runtimes (that is a separate concern). It provides the governance layer that any agent runtime can consume.
+The goal is portable memory, contracts, policies and operating modes across coding agents. Each harness still owns execution and tools; cARL provides repository governance for the harness to consume.
 
 **Canonical principle:** Governance lives in cARL artefacts. Harness files are adapters that consume governance, not alternate sources of truth.
 
@@ -30,11 +30,10 @@ Beyond harness independence, cARL is evolving towards **policy-as-code for AI co
 
 ## Architectural Direction: Multi-Harness Governance Runtime
 
-The repository implements the same shared-loader architecture for five coding
-agent harnesses. Maintainer validation has proven GitHub Copilot, Claude Code,
-and Codex end-to-end on this baseline. Cursor and Antigravity have complete,
-synchronised harness shims but have not yet been tested in their native
-harnesses, so they remain in the `theoretical` tier.
+Five harness adapters use the shared loader. Maintainer evidence establishes
+production support for GitHub Copilot, Claude Code, Codex and Antigravity.
+Antigravity needed no adapter changes. Cursor's implemented and synchronised
+shim remains `theoretical` until native-harness validation.
 
 This evidence defines the current architectural model: support starts with a
 small harness-native entrypoint that loads the shared cARL adapter, while
@@ -109,15 +108,15 @@ Future tooling should measure governance activation rather than assume it. This 
 
 Support tiers describe validation evidence, not implementation completeness.
 All five adapters have generation, detection, and sync-health support. The
-maintainer has additionally proven the full shared-loader workflow in Copilot,
-Claude Code, and Codex. Cursor and Antigravity are waiting for the equivalent
+maintainer has demonstrated the full shared-loader workflow in Copilot,
+Claude Code, Codex and Antigravity. Cursor still awaits the equivalent
 native-harness test.
 
 **Support tiers:**
 
 | Tier | Meaning |
 |---|---|
-| Production | Tested, validated, governance reliably activates end-to-end |
+| Production | Demonstrated end-to-end native-harness governance activation; not a guarantee of perfect adherence |
 | Experimental | Adapter exists, partial validation, governance loading under investigation |
 | Theoretical | Adapter is implemented, but no end-to-end native-harness validation has been performed |
 
@@ -127,7 +126,7 @@ native-harness test.
 | Claude Code | `CLAUDE.md` | Production | Proven end-to-end |
 | Codex | `AGENTS.md` | Production | Proven end-to-end |
 | Cursor | `.cursor/rules/carl.mdc` | Theoretical | Shim implemented and synced; native harness not yet tested |
-| Antigravity | `.agents/rules/carl.md` | Theoretical | Shim implemented and synced; native harness not yet tested |
+| Antigravity | `.agents/rules/carl.md` | Production | Native validation passed without adapter changes |
 
 ---
 
@@ -263,9 +262,7 @@ and empty `Status:` field. Always exits 0 — read-only, never modifies files.
 **Description:** Introduces the harness adapter concept: a bridge between cARL
 canonical artefacts and AI coding agent context injection mechanisms. cARL artefacts
 are the canonical source of truth; harness files are adapters, not authorities.
-Supports GitHub Copilot, Claude Code, and Codex as production adapters.
-Cursor and Antigravity remain theoretical (adapters exist but have not been
-validated end-to-end). `carl harness list`
+GitHub Copilot, Claude Code, Codex and Antigravity are production-validated. Cursor is implemented but awaits native end-to-end validation. `carl harness list`
 shows all known adapters with support tier. `carl harness status` detects which
 adapter entrypoints are present in the current repository and reports canonical
 sync health; it does not claim that the native harness activated governance.
@@ -367,19 +364,13 @@ by ID — never filesystem order) and validates the set (malformed or duplicate
 IDs, invalid versions, unknown schema versions, missing or cyclic
 dependencies, invalid owned artefacts, contradictory state). Human-readable
 and `--json` output; structured JSON errors with non-zero exit codes. Works
-inside and outside an initialised repository. Explicitly out of scope (future
-phases): pack selection/activation commands, priority and override semantics,
-a compiled policy intermediate representation, and any remote registry or
-dependency downloading.
+inside and outside an initialised repository. This first slice excluded pack selection, activation, priority, overrides and registry/dependency downloads; subsequent delivered phases introduced those features. A compiled policy intermediate representation remains outside this implementation.
 
 ---
 
 ## Pack Runtime Phase Plan (Policy-as-Code Direction)
 
-Planned evolution of the versioned pack runtime. Phases 1 through 6 are
-delivered (see above and the Phase 2/3 entries below). Each later phase is a
-candidate vertical slice; constraints noted per
-phase are binding until explicitly revisited. Each entry is intended to be a
+Phases 1–6 are delivered. Phase 7 is a proposed vertical slice; each phase’s constraints remain binding until explicitly revisited. Each entry is intended to be a
 self-sufficient specification: together with `.github/carl/memory.md`, the
 existing pack model (`internal/pack`), and the cross-phase constraints below,
 "implement pack phase N" should be a complete task prompt. Every slice must
@@ -528,8 +519,7 @@ for production support.
 **Description:** Define a repeatable native-harness validation protocol for the
 five lifecycle stages and add a `carl harness validate [<harness-id>]` command
 (or equivalent evidence surface) that distinguishes local adapter health from
-end-to-end conformance. Cursor and Antigravity are the first unvalidated
-targets. Any self-reported agent signal must remain explicitly weaker evidence
+end-to-end conformance. Cursor is the remaining unvalidated target. Any self-reported agent signal must remain explicitly weaker evidence
 than an externally observed test.
 
 ### 8. Governance Bootstrap Confirmation Signal (Exploratory)
@@ -588,12 +578,12 @@ defined above. Delivered state:
 - All five harness adapters are implemented with detection files and adapter file definitions (copilot, claude, codex, cursor, antigravity)
 - `carl harness sync` generates adapter files from canonical embedded artefacts
 - `carl harness status` and `carl doctor` surface adapter health
-- Copilot, Claude Code, and Codex are proven and production-supported
-- Cursor and Antigravity are implemented but remain theoretical pending native-harness testing
+- Copilot, Claude Code, Codex and Antigravity have production validation
+- Cursor is implemented but remains theoretical pending native-harness testing
 
 Remaining generic milestones (see Cross-Harness and Near-Term sections above):
 
-- Repeatable native-harness evidence capture for Cursor and Antigravity
+- Repeatable native-harness evidence capture, particularly Cursor
 - A clear distinction between locally detected/synced adapters and validated activation
 - Cross-harness lifecycle conformance tooling
 
@@ -650,4 +640,4 @@ The following were considered for the initial bootstrap PR and explicitly deferr
 - Structured memory schema (deferred — current freeform markdown is sufficient for v1)
 - CI integration tooling (deferred — governance via agent compliance is the v1 model)
 - Curated public pack marketplace (deferred; explicit registry plumbing is delivered)
-- Additional harness validation (the multi-harness baseline is delivered; Cursor and Antigravity native-harness testing remains)
+- Additional harness validation (the multi-harness baseline is delivered; Cursor native-harness testing remains)

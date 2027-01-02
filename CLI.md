@@ -1,9 +1,7 @@
-<!-- version: 1.10.1 -->
+<!-- version: 1.10.2 -->
 # cARL CLI Reference
 
-The `carl` CLI installs and manages the cARL governance runtime inside a repository.
-It is a self-contained binary with no runtime dependencies — all governance artefacts
-are embedded at build time.
+The self-contained `carl` CLI installs, inspects and manages repository-local governance files. The binary embeds the artefacts at build time; ordinary operations need no runtime service or network. Use this reference for exact commands and exit behaviour.
 
 ---
 
@@ -11,33 +9,10 @@ are embedded at build time.
 
 ### Download a pre-built binary
 
-Pre-built binaries for Linux, macOS, and Windows are attached to every
-[GitHub Release](https://github.com/goldjg/cARL/releases/latest).
-The RC archives use `v1.0.0-rc.1`:
-
-**Linux (amd64)**
-```sh
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_linux_amd64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-```
-
-**macOS (Apple Silicon)**
-```sh
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_darwin_arm64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-```
-
-**macOS (Intel)**
-```sh
-curl -L https://github.com/goldjg/cARL/releases/download/v1.0.0-rc.1/carl_1.0.0-rc.1_darwin_amd64.tar.gz \
-  | tar xz && sudo mv carl /usr/local/bin/carl
-```
-
-**Windows (amd64)**
-
-Download `carl_1.0.0-rc.1_windows_amd64.zip` from the
-[`v1.0.0-rc.1` prerelease](https://github.com/goldjg/cARL/releases/tag/v1.0.0-rc.1),
-extract `carl.exe`, and add it to your `PATH`.
+Choose your platform on the [latest GitHub release](https://github.com/goldjg/cARL/releases/latest).
+Download and verify the archive against that release's `checksums.txt` before
+installing. See [Distribution](DISTRIBUTION.md#installation) for archive,
+native Linux package, Homebrew and WinGet instructions.
 
 ### Build from source
 
@@ -133,7 +108,7 @@ cARL runtime installed successfully.
 
 ### `carl repair`
 
-Restores modified managed cARL artefacts to their canonical state.
+Restore repairable managed files to bundled canonical bytes. This overwrites local edits without a backup or prompt: review `git diff` or commit and keep a copy before running it.
 
 **Usage**
 
@@ -159,7 +134,7 @@ own copy. Before repairing managed trust-boundary drift, manually review and
 move project-specific rules into the repository-owned extension; repair does
 not migrate prose automatically.
 
-**Protected files** — the following are never overwritten by `repair`:
+**Protected files:** repair never overwrites the following:
 
 - `.github/carl/memory.md` — per-repository state managed by humans and agents
 - `.github/carl/runtime.json` — managed exclusively by `carl init`
@@ -193,7 +168,7 @@ Done.
 
 ### `carl doctor`
 
-Diagnoses runtime issues and provides actionable remediation guidance.
+Inspect the installed runtime, drift, extension path and adapter health without changing files. Review the suggested fixes; a diagnostic exit code of 0 does not mean the runtime is healthy.
 
 **Usage**
 
@@ -300,7 +275,7 @@ carl status
 - `.github/carl/memory.md` — per-repository state managed by humans and agents
 - `.github/carl/runtime.json` — managed exclusively by `carl init`
 
-**Output (runtime installed, healthy)**
+**Example output (runtime installed, healthy)**
 
 ```
 CLI Version:      1.0.0
@@ -328,7 +303,7 @@ Harness Summary:
   Missing adapters: 0
   Drifted adapters: 0
   Healthy adapters: 5
-  Production:       copilot, claude, codex
+  Production:       copilot, claude, codex, antigravity
 
 Status:           Healthy
 ```
@@ -348,7 +323,7 @@ Harness Summary:
   Missing adapters: 1
   Drifted adapters: 1
   Healthy adapters: 3
-  Production:       copilot, claude, codex
+  Production:       copilot, claude, codex, antigravity
 
 Status:           Incomplete
 ```
@@ -391,8 +366,7 @@ Status:           Unsafe
 
 ### `carl map`
 
-Generates and updates `.github/carl/repo-map.json` by deriving the repository
-inventory and an evidence-scoped cognitive graph from the filesystem.
+Write or refresh `.github/carl/repo-map.json` from the current filesystem. The map inventories the repository and records an evidence-scoped graph for navigation. It does not infer runtime flows or owners.
 
 **Usage**
 
@@ -521,10 +495,7 @@ Repo map updated: .github/carl/repo-map.json
 
 ### `carl pack`
 
-Discovers, inspects, verifies, installs, selects, and composes instruction
-packs. Works inside an initialised repository (merging bundled,
-repository-local, registry-managed, and selected packs) and outside one
-(bundled packs only).
+Inspect available packs, select repository policy or compute the effective set. Registry commands can install verified packs from explicitly configured sources. Read-only discovery also works outside an initialised repository (bundled packs only).
 
 **Usage**
 
@@ -896,8 +867,7 @@ non-zero exit code:
 
 ### `carl explain` / `carl trace`
 
-Reports pack-level policy provenance and the observable decisions made by the
-existing effective-pack evaluator.
+Use `explain` to find why a particular pack applies or does not apply. Use `trace` to inspect the entire effective set and conflict decisions. Both report the existing evaluator’s results, not an agent’s reasoning or adherence.
 
 **Usage**
 
@@ -991,9 +961,7 @@ error. Invalid repository policy inputs use `policy_evaluation_failed`.
 
 ### `carl reconcile`
 
-Updates repository-specific memory sections in `.github/carl/memory.md` using
-data from `.github/carl/repo-map.json`. Human-authored content is preserved;
-only the generated snapshot section is updated.
+Refresh the generated snapshot in `.github/carl/memory.md` from `.github/carl/repo-map.json`. Content outside the generated section stays unchanged.
 
 **Usage**
 
@@ -1189,7 +1157,7 @@ ends with `Dry run — no changes written. Re-run with --apply to migrate.`
 
 ### `carl plan`
 
-Discovers, validates, and summarises plan files in `.github/carl/plans/`.
+List plans and report missing metadata in `.github/carl/plans/`. The command does not execute plans or write files.
 
 **Usage**
 
@@ -1391,9 +1359,7 @@ Harness Adapter Status:
 
 ### `carl harness sync`
 
-Generates adapter files for all harnesses from the canonical cARL artefacts
-embedded in the CLI binary. Adapter files are disposable — they are always
-regenerated from the canonical source and should not be edited manually.
+Regenerate the requested harness adapters from the embedded canonical files. Sync overwrites existing adapter files. Review local edits before running it and keep project-specific guidance in the repository-owned artefacts.
 
 **Usage**
 
@@ -1453,7 +1419,7 @@ Syncing harness adapters...
 
 - Sync is idempotent — running it multiple times produces the same result.
 - The command does not require `carl init` to have been run first.
-- To activate a harness after sync, simply commit the generated adapter files.
+- Commit the generated adapter files after review. Verify native-harness loading separately; synchronised files alone do not prove activation or adherence.
 
 ---
 
@@ -1490,7 +1456,7 @@ Aliases: `carl --version`, `carl -v`
 6. With `--components`, prints support tiers plus bundled vs installed component
    versions and drift state.
 
-**Output (runtime not installed)**
+**Historical RC example (runtime not installed)**
 
 ```
 cARL CLI:
@@ -1625,8 +1591,7 @@ carl status
 carl doctor
 ```
 
-Back up and move `.github/carl/runtime.json` outside the managed runtime path,
-then adopt the existing files:
+Back up and move `.github/carl/runtime.json` outside the managed runtime path. Review and save any managed-file changes before running repair; it overwrites local edits without a backup or prompt. Then adopt the existing files:
 
 ```sh
 carl init --adopt

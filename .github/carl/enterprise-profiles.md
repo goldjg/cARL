@@ -2,20 +2,14 @@
 
 > **Invariant: “Installing or merging these examples does not change agent behaviour until a user explicitly activates or adopts one.”**
 
-The files under `.github/instructions/enterprise/`,
-`.github/carl/profiles.enterprise.example.json`, and
-`.github/carl/profiles.enterprise.scenarios.example.json` are fictional
-engineering fixtures. They demonstrate cARL pack/profile composition without
-changing this repository's default policy state.
+Try cARL profile composition in a disposable clone using fictional engineering scenarios. The example packs in `.github/instructions/enterprise/` and the two enterprise profile fixtures demonstrate how to adopt and activate policy without changing the default effective set.
 
 They are not legal, regulatory, medical, security, cybersecurity, privacy, or
 functional-safety certifications.
 
 ## Why the examples are inactive
 
-Only `.github/carl/packs.json` is explicit selection state and only
-`.github/carl/profiles.json` is active profile state. This example set commits
-neither file.
+Selection belongs to `.github/carl/packs.json` and active profile state belongs to `.github/carl/profiles.json`. The examples ship neither active file; the fixture names are not evaluated as policy.
 
 The repository therefore keeps the same compatibility behavior as `main`:
 
@@ -133,7 +127,7 @@ discipline packs active together until a profile file was copied.
 
 ### 1. Establish the safe default profile
 
-Copy the bootstrap first:
+In a disposable clone, copy the bootstrap first. If a real repository already has a profile, preserve it and review any replacement before copying:
 
 ```powershell
 Copy-Item `
@@ -181,8 +175,7 @@ To inspect selected enterprise packs in PowerShell, selection is nested under
 
 ### 3. Install the full scenario catalogue
 
-Now that every reference is selected, replace the bootstrap with the full
-ordinary schema-version 1 catalogue:
+After selecting every referenced pack, replace the disposable bootstrap with the full schema-version 1 catalogue. This command overwrites `profiles.json`; do not use it against an existing custom profile without reviewing and saving that file:
 
 ```powershell
 Copy-Item `
