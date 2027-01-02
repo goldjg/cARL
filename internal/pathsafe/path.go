@@ -92,6 +92,11 @@ func Resolve(rootDir, relative string) (string, error) {
 // OpenRoot opens a repository directory handle. The root itself must not be a
 // symlink. Mutation methods on the returned os.Root are confined to this
 // directory tree and preserve that confinement across ordinary root writes.
+//
+// The handle establishes descendant identity after opening, but this helper
+// cannot establish identity for an already-replaced root or its ancestor
+// path. Callers must trust the repository-root argument and privileged
+// environments must externally control ancestor/root replacement.
 func OpenRoot(rootDir string) (*os.Root, error) {
 	rootAbs, err := filepath.Abs(rootDir)
 	if err != nil {
@@ -113,6 +118,9 @@ func OpenRoot(rootDir string) (*os.Root, error) {
 
 // WriteFile validates and writes relative using a directory-rooted handle.
 // It does not replace Resolve/ResolveFile policy; it adds an I/O boundary.
+// ResolveFile is performed against rootDir, while the actual access uses the
+// already-open root handle. Hard-link and mount policy races remain residual
+// and require external enforcement in privileged environments.
 func WriteFile(root *os.Root, rootDir, relative string, data []byte, perm os.FileMode) error {
 	target, err := ResolveFile(rootDir, relative)
 	if err != nil {

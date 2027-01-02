@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/goldjg/carl/internal/cmdutil"
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 type fakeRegistryFetcher struct {
@@ -725,5 +726,46 @@ func TestPackInstallRejectsSymlinkTargetPath(t *testing.T) {
 	}
 	if entries, readErr := os.ReadDir(outside); readErr != nil || len(entries) != 0 {
 		t.Fatalf("outside directory changed: entries=%v err=%v", entries, readErr)
+	}
+}
+
+func TestRegistryRollbackUsesSingleRootHandle(t *testing.T) {
+	root := t.TempDir()
+	existing := filepath.Join(root, ".github", "carl", "existing.txt")
+	missing := filepath.Join(root, ".github", "carl", "missing.txt")
+	if err := os.MkdirAll(filepath.Dir(existing), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(existing, []byte("original"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	dirRoot, err := pathsafe.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dirRoot.Close()
+
+	backups := []transactionBackup{
+		{Relative: ".github/carl/existing.txt", Existed: true, Data: []byte("original"), Mode: 0644},
+		{Relative: ".github/carl/missing.txt", Existed: false, Mode: 0644},
+	}
+	if err := dirRoot.WriteFile(".github/carl/existing.txt", []byte("changed"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := dirRoot.WriteFile(".github/carl/missing.txt", []byte("partial"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := rollbackTransaction(dirRoot, backups); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(existing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "original" {
+		t.Fatalf("rollback existing content = %q", got)
+	}
+	if _, err := os.Stat(missing); !os.IsNotExist(err) {
+		t.Fatalf("rollback did not remove partial file: %v", err)
 	}
 }

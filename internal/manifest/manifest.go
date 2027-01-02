@@ -59,6 +59,9 @@ func Write(rootDir string, r *Runtime) error {
 // existing file. It is used when an explicit installation or adoption must
 // not race with, or overwrite, another manifest creator.
 func WriteNew(rootDir string, r *Runtime) error {
+	if _, err := pathsafe.ResolveFile(rootDir, FileName); err != nil {
+		return err
+	}
 	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err

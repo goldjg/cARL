@@ -45,6 +45,19 @@ diagnostic exit semantics.
 4. Run focused tests and repository-wide checks.
 5. Reconcile the matrix and durable docs.
 
+## PR 57 review reconciliation
+
+- Root acquisition is documented as identity for the opened descendant tree,
+  not proof that the repository root pathname or ancestors were trusted before
+  acquisition. Privileged environments require external root/ancestor control.
+- `WriteFile` combines ordinary policy validation with an already-open
+  `os.Root`; it does not claim that hard-link, special-file or mount-policy
+  races are fully mediated. Residual enforcement is external.
+- Regressions include positive legitimate writes, deterministic outside-root
+  symlink rejection, concurrent outside-root replacement evidence, manifest
+  parent-symlink rejection, and registry rollback with one rooted handle.
+- Native Linux/macOS/Windows evidence remains separate from local validation.
+
 ## P0 full-confinement follow-up
 
 1. Use `os.OpenRoot`/`os.Root` directory handles for mutation writes on

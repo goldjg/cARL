@@ -99,6 +99,25 @@ func TestWriteFileRejectsSymlinkReplacementOutsideRoot(t *testing.T) {
 	}
 }
 
+func TestWriteFilePositiveControlWritesLegitimately(t *testing.T) {
+	root := t.TempDir()
+	dirRoot, err := OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dirRoot.Close()
+	if err := WriteFile(dirRoot, root, ".github/carl/memory.md", []byte("legitimate"), 0644); err != nil {
+		t.Fatalf("legitimate rooted write failed: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, ".github", "carl", "memory.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "legitimate" {
+		t.Fatalf("legitimate content = %q", got)
+	}
+}
+
 func TestWriteFileConcurrentSymlinkReplacementLeavesOutsideSentinel(t *testing.T) {
 	root := t.TempDir()
 	target := filepath.Join(root, "memory.md")
@@ -137,10 +156,20 @@ func TestWriteFileConcurrentSymlinkReplacementLeavesOutsideSentinel(t *testing.T
 			_ = os.WriteFile(target, []byte("inside"), 0644)
 		}
 	}()
+	successes := 0
+	rejections := 0
 	for i := 0; i < 100; i++ {
-		_ = WriteFile(dirRoot, root, "memory.md", []byte("changed"), 0644)
+		err := WriteFile(dirRoot, root, "memory.md", []byte("changed"), 0644)
+		if err == nil {
+			successes++
+		} else {
+			rejections++
+		}
 	}
 	<-done
+	if successes+rejections != 100 {
+		t.Fatalf("write loop outcomes = %d, want 100", successes+rejections)
+	}
 
 	got, err := os.ReadFile(outside)
 	if err != nil {
