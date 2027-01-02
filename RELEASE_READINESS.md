@@ -2,7 +2,7 @@
 # v1.0.0-rc.1 Release Readiness
 
 This is historical validation evidence, not the current compiler requirement.
-Current source builds require Go 1.26.10 or later and releases pin 1.26.10; see
+Current source builds require Go 1.26.12 or later and releases pin 1.26.12; see
 [DISTRIBUTION.md](DISTRIBUTION.md#compiler-security-baseline).
 
 ## Decision
