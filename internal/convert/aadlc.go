@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/goldjg/carl/internal/pathsafe"
 )
 
 // aadlcConverter migrates artefacts from legacy AADLC (Autonomous Agent
@@ -34,12 +36,20 @@ var aadlcSearchRoots = []string{
 func (a aadlcConverter) Discover(rootDir string) ([]Artefact, error) {
 	seen := make(map[string]bool)
 	var artefacts []Artefact
+	rootAbs, err := filepath.Abs(rootDir)
+	if err != nil {
+		return nil, err
+	}
 
 	add := func(rel string) error {
 		if seen[rel] {
 			return nil
 		}
-		content, err := os.ReadFile(filepath.Join(rootDir, filepath.FromSlash(rel)))
+		path, err := pathsafe.Resolve(rootAbs, rel)
+		if err != nil {
+			return err
+		}
+		content, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
@@ -49,7 +59,10 @@ func (a aadlcConverter) Discover(rootDir string) ([]Artefact, error) {
 	}
 
 	for _, root := range aadlcSearchRoots {
-		abs := filepath.Join(rootDir, filepath.FromSlash(root))
+		abs, err := pathsafe.Resolve(rootAbs, root)
+		if err != nil {
+			return nil, err
+		}
 		info, err := os.Stat(abs)
 		if err != nil {
 			if os.IsNotExist(err) {
@@ -77,7 +90,7 @@ func (a aadlcConverter) Discover(rootDir string) ([]Artefact, error) {
 			if !isConvertibleFile(p) {
 				return nil
 			}
-			rel, err := filepath.Rel(rootDir, p)
+			rel, err := filepath.Rel(rootAbs, p)
 			if err != nil {
 				return err
 			}

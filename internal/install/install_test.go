@@ -40,6 +40,28 @@ func newFakeArtifacts() *fakeArtifacts {
 	}
 }
 
+func TestInitRejectsTraversalArtefactBeforeWritingSentinel(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(dir, "outside-sentinel")
+	arts := &fakeArtifacts{files: map[string][]byte{
+		"../outside-sentinel": []byte("must-not-write"),
+	}}
+	cmd := install.New(arts, "test", "test", "test", "test")
+	err := cmd.RunInDir(dir)
+	if err == nil {
+		t.Fatal("RunInDir succeeded with traversal artefact")
+	}
+	if !strings.Contains(strings.ToLower(err.Error()), "validate embedded artefact") &&
+		!strings.Contains(strings.ToLower(err.Error()), "canonical") &&
+		!strings.Contains(strings.ToLower(err.Error()), "traversal") &&
+		!strings.Contains(strings.ToLower(err.Error()), "not canonical") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if _, statErr := os.Stat(outside); !os.IsNotExist(statErr) {
+		t.Fatalf("outside sentinel was created or changed: %v", statErr)
+	}
+}
+
 // TestInit_Success verifies that init installs all artefacts and creates runtime.json.
 func TestInit_Success(t *testing.T) {
 	dir := t.TempDir()

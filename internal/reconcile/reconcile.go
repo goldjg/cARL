@@ -8,11 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/goldjg/carl/internal/pathsafe"
 	"github.com/goldjg/carl/internal/repomap"
 )
 
@@ -91,7 +91,10 @@ func (c *Command) RunInDir(rootDir string) error {
 // changing the process working directory or going through Run's flag parsing.
 func (c *Command) RunInDirWithOptions(rootDir string, repairMarkers bool) error {
 	// Verify repo-map.json exists.
-	mapPath := filepath.Join(rootDir, filepath.FromSlash(repomap.OutputFile))
+	mapPath, err := pathsafe.Resolve(rootDir, repomap.OutputFile)
+	if err != nil {
+		return fmt.Errorf("validate repo map path: %w", err)
+	}
 	mapData, err := os.ReadFile(mapPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -101,7 +104,10 @@ func (c *Command) RunInDirWithOptions(rootDir string, repairMarkers bool) error 
 	}
 
 	// Verify memory.md exists.
-	memPath := filepath.Join(rootDir, filepath.FromSlash(MemoryFile))
+	memPath, err := pathsafe.ResolveFile(rootDir, MemoryFile)
+	if err != nil {
+		return fmt.Errorf("validate memory path: %w", err)
+	}
 	memData, err := os.ReadFile(memPath)
 	if err != nil {
 		if os.IsNotExist(err) {

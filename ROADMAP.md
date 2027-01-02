@@ -102,6 +102,16 @@ Future tooling should measure governance activation rather than assume it. This 
 - Adapter health reporting (drift detection between generated adapter and canonical source)
 - Cross-harness lifecycle conformance checks
 
+### Issue 54 Assurance Reconciliation
+
+The architectural reassessment baseline is commit `95b0b6f`. An incremental P0
+slice is complete: repository mutation paths use shared canonical
+repository-root path validation and focused traversal/symlink sentinel tests.
+Full P0 concurrent replacement confinement remains open until directory-rooted
+I/O and rollback behavior are independently established. Remaining P1/P2 work stays tracked in the reconciliation matrix in
+`.github/carl/plans/issue-54-filesystem-assurance.md`; it is not silently
+dropped or represented as shipped product behavior.
+
 ---
 
 ## Harness Support Evidence

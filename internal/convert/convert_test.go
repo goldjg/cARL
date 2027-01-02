@@ -268,6 +268,30 @@ func TestNeverModifiesSourceArtefacts(t *testing.T) {
 	}
 }
 
+func TestDiscoverySupportsRelativeRoot(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, ".aadlc", "notes.md"), "## Invariants\n- Relative root holds\n")
+	original, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(root); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(original) })
+
+	artefacts, err := (aadlcConverter{}).Discover(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(artefacts) != 1 {
+		t.Fatalf("discovered %d artefacts, want 1", len(artefacts))
+	}
+	if artefacts[0].Path != ".aadlc/notes.md" {
+		t.Fatalf("artifact path = %q, want .aadlc/notes.md", artefacts[0].Path)
+	}
+}
+
 func TestDiscoveryAcrossRoots(t *testing.T) {
 	root := newRepo(t, map[string]string{
 		".aadlc/notes.md":        "## Invariants\n- A must hold\n",
