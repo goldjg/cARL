@@ -1,7 +1,7 @@
 <!-- version: 1.0.2 -->
 # v1.0.0-rc.1 Release Readiness
 
-This record describes the v1.0.0-rc.1 validation run. It is historical evidence, not the current release status or compiler requirement. Current source builds require Go 1.26.10 or later; release workflows pin 1.26.10. See [compiler security baseline](DISTRIBUTION.md#compiler-security-baseline).
+This record describes the v1.0.0-rc.1 validation run. It is historical evidence, not the current release status or compiler requirement. Current source builds require Go 1.26.12 or later; release workflows pin 1.26.12. See [compiler security baseline](DISTRIBUTION.md#compiler-security-baseline).
 
 ## Decision
 

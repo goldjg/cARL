@@ -61,7 +61,7 @@ permissions:
 
 env:
   # Keep independent of the checked-out tag's go.mod for manual old-tag runs.
-  GO_VERSION: '1.26.10'
+  GO_VERSION: '1.26.12'
   GOTOOLCHAIN: local
 
 jobs:

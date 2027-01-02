@@ -310,7 +310,7 @@ brew untrust goldjg/carl
 brew untap goldjg/carl
 ```
 
-#### Build from source (requires Go 1.26.10+)
+#### Build from source (requires Go 1.26.12+)
 
 ```sh
 go install github.com/goldjg/carl/cmd/carl@latest

@@ -265,7 +265,7 @@ winget install goldjg.cARL
 
 ### Build from source
 
-Requires Go 1.26.10+:
+Requires Go 1.26.12+:
 
 ```sh
 go install github.com/goldjg/carl/cmd/carl@latest
@@ -273,22 +273,22 @@ go install github.com/goldjg/carl/cmd/carl@latest
 
 ### Compiler security baseline
 
-CI, snapshot, and release workflows pin Go 1.26.10, verify the actual compiler,
+CI, snapshot, and release workflows pin Go 1.26.12, verify the actual compiler,
 and set `GOTOOLCHAIN=local` to prevent implicit toolchain switching. The release
 pin is independent of the checked-out tag's `go.mod`, including manual runs of
 older tags. Re-running a historical workflow revision still uses its historical
 configuration; use the updated workflow for patched builds.
 
 GoReleaser builds also set `GOTOOLCHAIN=local`; local packaging requires a
-Go 1.26.10 compiler on `PATH`. Ordinary source builds may use Go's automatic
+Go 1.26.12 compiler on `PATH`. Ordinary source builds may use Go's automatic
 toolchain download. The patch-level `go` directive enforces the source minimum,
 so a redundant `toolchain` suggestion is unnecessary. Update `go.mod` and both
 workflow `GO_VERSION` pins together when raising the baseline.
 
-Go 1.26.10 includes the `crypto/x509` fix for
+Go 1.26.10 included the `crypto/x509` fix for
 [CVE-2026-111943 / GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809)
 and earlier standard-library security fixes, including those in Go 1.26.9.
-A newer major is not automatically patched: Go 1.27 needs at least 1.27.3.
+Go 1.26.11 and 1.26.12 add further security fixes; see the [Go release history](https://go.dev/doc/devel/release#go1.26). A newer major is not automatically patched: use a current patched release on that line.
 The five supported OS/architecture targets, static `CGO_ENABLED=0` packaging,
 and installation/bootstrap behaviour are unchanged. The embedded memory mirror
 also carries the already-canonical Antigravity production-support statements

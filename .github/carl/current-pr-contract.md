@@ -1,6 +1,23 @@
 <!-- version: 1.0.5 -->
 # Current PR Contract
 
+## Active contract — Go security patch (2027-01-02)
+
+Owner requested the patch and a focused pull request. This task supersedes
+previous completed task scope without changing governance or product behavior.
+
+- Goal: require Go 1.26.12 for source and pin existing CI and release builds to the same security patch. Retain Go 1.26 and macOS 12 compatibility.
+- Approved scope: `go.mod`, `.github/workflows/release.yml`, `.github/workflows/goreleaser-check.yml`, `DISTRIBUTION.md`, `CLI.md`, `RELEASE_READINESS.md`, `README.md`, and this contract.
+- Keep existing build/test flags, permissions, targets and dependencies unchanged.
+- Validate consistent pins, clean scoped diff, existing CI on the exact PR head,
+  and current compiler security release notes. Report any local or platform
+  validation not performed. Do not alter historical validation evidence.
+- Stop on unrelated dependency changes, workflow permission changes, or
+  incompatibility. Branch/commit/PR only; no merge, tag, release, or secrets.
+
+The following prior contract is retained as historical evidence.
+
+
 ## Active contract — governance extension and drift hardening
 
 The completed Go 1.26.10 compiler-policy contract below is superseded for this
