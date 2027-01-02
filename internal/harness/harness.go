@@ -300,19 +300,17 @@ func (c *Command) RunSyncInDir(rootDir string, harnessIDs []string) error {
 	}
 
 	written := 0
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
+	if err != nil {
+		return fmt.Errorf("open repository root: %w", err)
+	}
+	defer dirRoot.Close()
 	for _, w := range queue {
 		content, err := c.arts.Open(w.sourceFile)
 		if err != nil {
 			return fmt.Errorf("read canonical source %q for harness %q: %w", w.sourceFile, w.adapterID, err)
 		}
-		target, err := pathsafe.ResolveFile(rootDir, w.path)
-		if err != nil {
-			return fmt.Errorf("validate adapter target %s: %w", w.path, err)
-		}
-		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-			return fmt.Errorf("create directory for %s: %w", w.path, err)
-		}
-		if err := os.WriteFile(target, content, 0644); err != nil {
+		if err := pathsafe.WriteFile(dirRoot, rootDir, w.path, content, 0644); err != nil {
 			return fmt.Errorf("write adapter file %s: %w", w.path, err)
 		}
 		fmt.Printf("  %-13s  %s\n", w.adapterID, w.path)

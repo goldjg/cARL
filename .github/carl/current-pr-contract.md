@@ -1,6 +1,39 @@
 <!-- version: 1.0.5 -->
 # Current PR Contract
 
+## Active contract - issue 54 P0 full confinement follow-up (2027-01-02)
+
+Goal: reconcile and implement the remaining P0 acceptance criteria for
+repository filesystem confinement. PR #55 was incremental hardening only;
+concurrent path replacement, directory-rooted I/O and rollback confinement
+remain open until established with platform-specific evidence.
+
+- Approved scope: this contract and P0 plan,
+  `.github/carl/memory.md` and embedded mirror,
+  `internal/pathsafe/**`, install/repair/harness/reconcile/repomap/manifest,
+  profile/selection/registry and conversion mutation call sites, and focused
+  disposable-fixture tests.
+- P1 inventory, pack hydration, trust-authority, tool-tier and documentation
+  work remains paused until P0 reconciliation and validation are complete.
+- Preserve Go 1.26.12 source compatibility and macOS 12 support. Do not raise
+  platform requirements.
+- Contract assertions:
+  1. Mutation I/O is mediated by a directory-rooted handle where supported,
+     preserving ordinary CLI behavior and 1.x APIs.
+  2. Symlinks that escape the repository root are rejected at the I/O boundary.
+  3. Transaction rollback restores or removes only repository-rooted paths.
+  4. Hard links, special files and mount boundaries retain explicit policy;
+     residual platform limitations are reported rather than overstated.
+  5. Legacy read-only status/doctor behavior remains unchanged.
+- Validation: focused race/symlink replacement fixtures, `go test ./...`,
+  `go vet ./...`, `git diff --check`, and platform limitations review.
+- Stop on Go or macOS compatibility changes, unrelated dependency changes,
+  public exploit details, or unsupported platform semantics.
+- Security-sensitive evidence remains private.
+- No merge, tag, release, secret or external mutation is authorized.
+
+PR #55 is merged historical evidence and remains incremental only.
+
 ## Active contract - issue 54 P0 filesystem assurance slice (2027-01-02)
 
 Goal: prove repository filesystem confinement across cARL install, repair,

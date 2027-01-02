@@ -105,3 +105,21 @@ func TestWriteNewDoesNotReplaceExistingManifest(t *testing.T) {
 		t.Errorf("manifest replaced: version = %q; want %q", got.RuntimeVersion, original.RuntimeVersion)
 	}
 }
+
+func TestWriteNewRejectsSymlinkedManifestParent(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".github"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, ".github", "carl")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	err := manifest.WriteNew(root, &manifest.Runtime{RuntimeVersion: "1.0.0"})
+	if err == nil {
+		t.Fatal("WriteNew succeeded through symlinked manifest parent")
+	}
+	if _, statErr := os.Stat(filepath.Join(outside, "runtime.json")); !os.IsNotExist(statErr) {
+		t.Fatalf("outside runtime manifest was created: %v", statErr)
+	}
+}

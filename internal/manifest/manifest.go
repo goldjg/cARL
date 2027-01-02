@@ -43,46 +43,48 @@ func Read(rootDir string) (*Runtime, error) {
 // Write serialises and writes the runtime manifest to rootDir/FileName.
 // It creates the parent directory if it does not exist.
 func Write(rootDir string, r *Runtime) error {
-	path, err := pathsafe.ResolveFile(rootDir, FileName)
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return err
-	}
+	defer dirRoot.Close()
 	data, err := marshal(r)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0644)
+	return pathsafe.WriteFile(dirRoot, rootDir, FileName, data, 0644)
 }
 
 // WriteNew serialises and creates the runtime manifest without replacing an
 // existing file. It is used when an explicit installation or adoption must
 // not race with, or overwrite, another manifest creator.
 func WriteNew(rootDir string, r *Runtime) error {
-	path, err := pathsafe.ResolveFile(rootDir, FileName)
+	if _, err := pathsafe.ResolveFile(rootDir, FileName); err != nil {
+		return err
+	}
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return err
-	}
+	defer dirRoot.Close()
 	data, err := marshal(r)
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	if err := dirRoot.MkdirAll(".github/carl", 0755); err != nil {
+		return err
+	}
+	f, err := dirRoot.OpenFile(FileName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
 		return err
 	}
 	if _, err := f.Write(data); err != nil {
 		_ = f.Close()
-		_ = os.Remove(path)
+		_ = dirRoot.Remove(FileName)
 		return err
 	}
 	if err := f.Close(); err != nil {
-		_ = os.Remove(path)
+		_ = dirRoot.Remove(FileName)
 		return err
 	}
 	return nil

@@ -203,24 +203,26 @@ func (p *migrationPlan) routeMemory(it Item) {
 // no planned changes are left untouched.
 func (p *migrationPlan) applyTo(rootDir string) error {
 	if len(p.invariants) > 0 {
-		path, err := pathsafe.ResolveFile(rootDir, invariantsFile)
+		dirRoot, err := pathsafe.OpenRoot(rootDir)
 		if err != nil {
 			return err
 		}
+		defer dirRoot.Close()
 		if p.invariantsContent == "" {
 			return fmt.Errorf("%s not found — run `carl init` first", invariantsFile)
 		}
 		updated := appendInvariants(p.invariantsContent, p.invariants)
-		if err := os.WriteFile(path, []byte(updated), 0644); err != nil {
+		if err := pathsafe.WriteFile(dirRoot, rootDir, invariantsFile, []byte(updated), 0644); err != nil {
 			return fmt.Errorf("write %s: %w", invariantsFile, err)
 		}
 	}
 
 	if len(p.memory) > 0 || len(p.governance) > 0 {
-		path, err := pathsafe.ResolveFile(rootDir, memoryFile)
+		dirRoot, err := pathsafe.OpenRoot(rootDir)
 		if err != nil {
 			return err
 		}
+		defer dirRoot.Close()
 		if p.memoryContent == "" {
 			return fmt.Errorf("%s not found — run `carl init` first", memoryFile)
 		}
@@ -230,7 +232,7 @@ func (p *migrationPlan) applyTo(rootDir string) error {
 		}
 		block := renderMigratedBlock(merged)
 		updated := injectMigratedBlock(p.memoryContent, block)
-		if err := os.WriteFile(path, []byte(updated), 0644); err != nil {
+		if err := pathsafe.WriteFile(dirRoot, rootDir, memoryFile, []byte(updated), 0644); err != nil {
 			return fmt.Errorf("write %s: %w", memoryFile, err)
 		}
 	}

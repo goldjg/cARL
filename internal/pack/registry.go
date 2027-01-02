@@ -919,23 +919,25 @@ type transactionWrite struct {
 }
 
 type transactionBackup struct {
-	Path    string
-	Existed bool
-	Data    []byte
-	Mode    os.FileMode
+	Relative string
+	Existed  bool
+	Data     []byte
+	Mode     os.FileMode
 }
 
 func writeTransaction(rootDir string, writes []transactionWrite) error {
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
+	if err != nil {
+		return err
+	}
+	defer dirRoot.Close()
 	backups := make([]transactionBackup, 0, len(writes))
-	targets := make([]string, len(writes))
-	for i, write := range writes {
-		target, err := secureRepoPath(rootDir, write.Relative)
-		if err != nil {
+	for _, write := range writes {
+		if _, err := secureRepoPath(rootDir, write.Relative); err != nil {
 			return fmt.Errorf("validate write target %s: %w", write.Relative, err)
 		}
-		targets[i] = target
-		backup := transactionBackup{Path: target, Mode: 0644}
-		info, err := os.Stat(target)
+		backup := transactionBackup{Relative: filepath.ToSlash(write.Relative), Mode: 0644}
+		info, err := dirRoot.Lstat(filepath.ToSlash(write.Relative))
 		switch {
 		case err == nil:
 			if !info.Mode().IsRegular() {
@@ -943,7 +945,7 @@ func writeTransaction(rootDir string, writes []transactionWrite) error {
 			}
 			backup.Existed = true
 			backup.Mode = info.Mode().Perm()
-			backup.Data, err = os.ReadFile(target)
+			backup.Data, err = dirRoot.ReadFile(filepath.ToSlash(write.Relative))
 			if err != nil {
 				return fmt.Errorf("backup %s: %w", write.Relative, err)
 			}
@@ -955,29 +957,32 @@ func writeTransaction(rootDir string, writes []transactionWrite) error {
 	}
 
 	for i, write := range writes {
-		if err := os.MkdirAll(filepath.Dir(targets[i]), 0755); err != nil {
-			rollbackErr := rollbackTransaction(backups[:i])
-			return transactionError(fmt.Errorf("create directory for %s: %w", write.Relative, err), rollbackErr)
+		dir := filepath.ToSlash(filepath.Dir(write.Relative))
+		if dir != "." {
+			if err := dirRoot.MkdirAll(dir, 0755); err != nil {
+				rollbackErr := rollbackTransaction(dirRoot, backups[:i])
+				return transactionError(fmt.Errorf("create directory for %s: %w", write.Relative, err), rollbackErr)
+			}
 		}
-		if err := os.WriteFile(targets[i], write.Data, backups[i].Mode); err != nil {
-			rollbackErr := rollbackTransaction(backups[:i+1])
+		if err := dirRoot.WriteFile(filepath.ToSlash(write.Relative), write.Data, backups[i].Mode); err != nil {
+			rollbackErr := rollbackTransaction(dirRoot, backups[:i+1])
 			return transactionError(fmt.Errorf("write %s: %w", write.Relative, err), rollbackErr)
 		}
 	}
 	return nil
 }
 
-func rollbackTransaction(backups []transactionBackup) error {
+func rollbackTransaction(root *os.Root, backups []transactionBackup) error {
 	var rollbackErrors []error
 	for i := len(backups) - 1; i >= 0; i-- {
 		backup := backups[i]
 		if backup.Existed {
-			if err := os.WriteFile(backup.Path, backup.Data, backup.Mode); err != nil {
-				rollbackErrors = append(rollbackErrors, fmt.Errorf("restore %s: %w", backup.Path, err))
+			if err := root.WriteFile(backup.Relative, backup.Data, backup.Mode); err != nil {
+				rollbackErrors = append(rollbackErrors, fmt.Errorf("restore %s: %w", backup.Relative, err))
 			}
 		} else {
-			if err := os.Remove(backup.Path); err != nil && !os.IsNotExist(err) {
-				rollbackErrors = append(rollbackErrors, fmt.Errorf("remove %s: %w", backup.Path, err))
+			if err := root.Remove(backup.Relative); err != nil && !os.IsNotExist(err) {
+				rollbackErrors = append(rollbackErrors, fmt.Errorf("remove %s: %w", backup.Relative, err))
 			}
 		}
 	}

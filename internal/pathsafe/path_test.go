@@ -71,3 +71,101 @@ func TestResolveFileRejectsDirectoryAsFileTarget(t *testing.T) {
 		t.Fatal("ResolveFile succeeded for directory file target")
 	}
 }
+
+func TestWriteFileRejectsSymlinkReplacementOutsideRoot(t *testing.T) {
+	root := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.WriteFile(outside, []byte("outside sentinel"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "memory.md")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	dirRoot, err := OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dirRoot.Close()
+	if err := WriteFile(dirRoot, root, "memory.md", []byte("changed"), 0644); err == nil {
+		t.Fatal("WriteFile succeeded through symlink outside root")
+	}
+	got, err := os.ReadFile(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "outside sentinel" {
+		t.Fatalf("outside sentinel changed: %q", got)
+	}
+}
+
+func TestWriteFilePositiveControlWritesLegitimately(t *testing.T) {
+	root := t.TempDir()
+	dirRoot, err := OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dirRoot.Close()
+	if err := WriteFile(dirRoot, root, ".github/carl/memory.md", []byte("legitimate"), 0644); err != nil {
+		t.Fatalf("legitimate rooted write failed: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, ".github", "carl", "memory.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "legitimate" {
+		t.Fatalf("legitimate content = %q", got)
+	}
+}
+
+func TestWriteFileConcurrentSymlinkReplacementLeavesOutsideSentinel(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "memory.md")
+	if err := os.WriteFile(target, []byte("inside"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.WriteFile(outside, []byte("outside sentinel"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	dirRoot, err := OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dirRoot.Close()
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, target); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, []byte("inside"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 100; i++ {
+			_ = os.Remove(target)
+			_ = os.Symlink(outside, target)
+			_ = os.Remove(target)
+			_ = os.WriteFile(target, []byte("inside"), 0644)
+		}
+	}()
+	for i := 0; i < 100; i++ {
+		_ = WriteFile(dirRoot, root, "memory.md", []byte("changed"), 0644)
+	}
+	<-done
+
+	got, err := os.ReadFile(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "outside sentinel" {
+		t.Fatalf("outside sentinel changed: %q", got)
+	}
+}

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 
 	"github.com/goldjg/carl/internal/pathsafe"
@@ -65,13 +64,11 @@ func WriteSelection(rootDir string, ids []string) error {
 	}
 	sort.Strings(out)
 
-	p, err := pathsafe.ResolveFile(rootDir, SelectionFileName)
+	dirRoot, err := pathsafe.OpenRoot(rootDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
-		return fmt.Errorf("create %s directory: %w", SelectionFileName, err)
-	}
+	defer dirRoot.Close()
 	data, err := json.MarshalIndent(Selection{
 		SchemaVersion: metadataSchemaVersion,
 		Selected:      out,
@@ -79,5 +76,5 @@ func WriteSelection(rootDir string, ids []string) error {
 	if err != nil {
 		return fmt.Errorf("marshal %s: %w", SelectionFileName, err)
 	}
-	return os.WriteFile(p, append(data, '\n'), 0644)
+	return pathsafe.WriteFile(dirRoot, rootDir, SelectionFileName, append(data, '\n'), 0644)
 }

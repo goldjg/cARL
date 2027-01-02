@@ -3,8 +3,8 @@
 ## Plan metadata
 
 - Issue: `#54`
-- Status: incremental P0 slice complete; full P0 remains open
-- Scope: first P0/P1 assurance slice
+- Status: P0 directory-rooted implementation in progress; native platform evidence remains open
+- Scope: P0 reconciliation and full-confinement follow-up
 - Baseline: architectural review commit `95b0b6f`
 
 ## Goal
@@ -17,7 +17,7 @@ diagnostic exit semantics.
 
 | Finding | Status | Current evidence | Follow-up |
 |---|---|---|---|
-| P0 repository filesystem confinement | Incremental hardening addressed; full concurrent confinement open | Shared `internal/pathsafe` validation now guards install, repair, harness sync, reconcile, conversion, manifest/profile/selection/repo-map and registry writes; relative-root, traversal, symlink, hard-link and special-target tests cover the incremental slice | Evaluate directory-rooted I/O with `os.Root` or equivalent across validation and rollback paths; test platform semantics; keep P0 open until concurrent replacement is established |
+| P0 repository filesystem confinement | Incremental PR accepted; P0 requirement not satisfied | Shared `internal/pathsafe` validation and `os.Root`-mediated writes now cover install, repair, harness sync, reconcile, conversion, manifest/profile/selection/repo-map and registry writes. Ordinary policy validation and rooted access still use separate filesystem references; hard-link, special-file and mount-policy races and native-platform evidence remain outstanding | Keep P0 open; establish native-platform evidence and a common-enforcement reference for policy validation/access/rollback; document residual JS/Plan 9 and external-enforcement requirements |
 | P1 README/VISION/GLOSSARY/CLI/architecture claims | Outstanding | Documentation already distinguishes some detection and policy semantics, but issue-wide claims need a current evidence pass | Update only confirmed claim drift |
 | P1 inventory completeness and strict machine-readable checks | Outstanding | Runtime manifest and status/doctor/repair inventory code exist; strict opt-in semantics still need audit | Add only after P0 slice |
 | P1 pack/native hydration parity | Outstanding | Deterministic compose, explain and native loaders exist; parity evidence remains harness-specific | Add empirical or fixture parity tests |
@@ -45,6 +45,33 @@ diagnostic exit semantics.
 4. Run focused tests and repository-wide checks.
 5. Reconcile the matrix and durable docs.
 
+## PR 57 review reconciliation
+
+- Root acquisition is documented as identity for the opened descendant tree,
+  not proof that the repository root pathname or ancestors were trusted before
+  acquisition. Privileged environments require external root/ancestor control.
+- `WriteFile` combines ordinary policy validation with an already-open
+  `os.Root`; it does not claim that hard-link, special-file or mount-policy
+  races are fully mediated. Residual enforcement is external.
+- Regressions include positive legitimate writes, deterministic outside-root
+  symlink rejection, concurrent outside-root replacement evidence, manifest
+  parent-symlink rejection, and registry rollback with one rooted handle.
+- The concurrent stress assertion is supplementary only; it does not claim
+  deterministic rooted-I/O rejection and is not used as the sole P0 evidence.
+- Native Linux/macOS/Windows evidence remains separate from local validation.
+
+## P0 full-confinement follow-up
+
+1. Use `os.OpenRoot`/`os.Root` directory handles for mutation writes on
+   supported platforms, starting with install and registry transactions.
+2. Replace ordinary post-validation `MkdirAll`/`WriteFile` call sequences with
+   root-relative operations where they are in the mutation scope.
+3. Apply the same root boundary to rollback and cleanup operations.
+4. Add disposable fixtures that attempt concurrent symlink replacement and
+   verify outside sentinels remain unchanged.
+5. Re-run platform and compatibility checks; keep P0 open if platform APIs
+   cannot establish the required property.
+
 ## Test strategy
 
 - Direct path helper tests for valid, traversal, absolute and symlink cases.
@@ -56,5 +83,6 @@ diagnostic exit semantics.
 
 - Platform-specific symlink APIs and Windows path semantics may require skipped
   host-only tests with explicit reports.
-- A confinement helper cannot prove no TOCTOU replacement; privileged
+- Directory-rooted I/O improves containment but native platform evidence and
+  JS/Plan 9 limitations remain explicit; privileged
   environments need external enforcement.
