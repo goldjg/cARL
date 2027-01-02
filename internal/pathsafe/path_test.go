@@ -156,20 +156,10 @@ func TestWriteFileConcurrentSymlinkReplacementLeavesOutsideSentinel(t *testing.T
 			_ = os.WriteFile(target, []byte("inside"), 0644)
 		}
 	}()
-	successes := 0
-	rejections := 0
 	for i := 0; i < 100; i++ {
-		err := WriteFile(dirRoot, root, "memory.md", []byte("changed"), 0644)
-		if err == nil {
-			successes++
-		} else {
-			rejections++
-		}
+		_ = WriteFile(dirRoot, root, "memory.md", []byte("changed"), 0644)
 	}
 	<-done
-	if successes+rejections != 100 {
-		t.Fatalf("write loop outcomes = %d, want 100", successes+rejections)
-	}
 
 	got, err := os.ReadFile(outside)
 	if err != nil {

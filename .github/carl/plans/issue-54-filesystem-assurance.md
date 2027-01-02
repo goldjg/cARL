@@ -17,7 +17,7 @@ diagnostic exit semantics.
 
 | Finding | Status | Current evidence | Follow-up |
 |---|---|---|---|
-| P0 repository filesystem confinement | Partially addressed; native platform evidence outstanding | Shared `internal/pathsafe` validation and `os.Root`-mediated writes now cover install, repair, harness sync, reconcile, conversion, manifest/profile/selection/repo-map and registry writes; traversal, symlink, hard-link and concurrent-replacement sentinel tests cover the implementation | Keep P0 open until Linux/macOS/Windows native evidence and rollback/cleanup platform semantics are established; document residual JS/Plan 9 limitations |
+| P0 repository filesystem confinement | Incremental PR accepted; P0 requirement not satisfied | Shared `internal/pathsafe` validation and `os.Root`-mediated writes now cover install, repair, harness sync, reconcile, conversion, manifest/profile/selection/repo-map and registry writes. Ordinary policy validation and rooted access still use separate filesystem references; hard-link, special-file and mount-policy races and native-platform evidence remain outstanding | Keep P0 open; establish native-platform evidence and a common-enforcement reference for policy validation/access/rollback; document residual JS/Plan 9 and external-enforcement requirements |
 | P1 README/VISION/GLOSSARY/CLI/architecture claims | Outstanding | Documentation already distinguishes some detection and policy semantics, but issue-wide claims need a current evidence pass | Update only confirmed claim drift |
 | P1 inventory completeness and strict machine-readable checks | Outstanding | Runtime manifest and status/doctor/repair inventory code exist; strict opt-in semantics still need audit | Add only after P0 slice |
 | P1 pack/native hydration parity | Outstanding | Deterministic compose, explain and native loaders exist; parity evidence remains harness-specific | Add empirical or fixture parity tests |
@@ -56,6 +56,8 @@ diagnostic exit semantics.
 - Regressions include positive legitimate writes, deterministic outside-root
   symlink rejection, concurrent outside-root replacement evidence, manifest
   parent-symlink rejection, and registry rollback with one rooted handle.
+- The concurrent stress assertion is supplementary only; it does not claim
+  deterministic rooted-I/O rejection and is not used as the sole P0 evidence.
 - Native Linux/macOS/Windows evidence remains separate from local validation.
 
 ## P0 full-confinement follow-up
