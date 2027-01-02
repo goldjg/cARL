@@ -936,6 +936,9 @@ func writeTransaction(rootDir string, writes []transactionWrite) error {
 		if _, err := secureRepoPath(rootDir, write.Relative); err != nil {
 			return fmt.Errorf("validate write target %s: %w", write.Relative, err)
 		}
+		if _, err := pathsafe.ResolveWithin(dirRoot, write.Relative); err != nil {
+			return fmt.Errorf("validate rooted write target %s: %w", write.Relative, err)
+		}
 		backup := transactionBackup{Relative: filepath.ToSlash(write.Relative), Mode: 0644}
 		info, err := dirRoot.Lstat(filepath.ToSlash(write.Relative))
 		switch {
